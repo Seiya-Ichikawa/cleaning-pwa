@@ -1,0 +1,232 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { flushSync } from "react-dom";
+import type { CleaningTask, CycleUnit, IsoDate } from "@/lib/types";
+import { parseTaskInput } from "@/lib/validation";
+import { useTasks } from "@/components/task-provider";
+
+const UNIT_OPTIONS: { unit: CycleUnit; label: string }[] = [
+  { unit: "day", label: "日" },
+  { unit: "week", label: "週" },
+  { unit: "month", label: "ヵ月" },
+  { unit: "year", label: "年" },
+];
+
+export function TaskForm({
+  mode,
+  task,
+}: {
+  mode: "create" | "edit";
+  task?: CleaningTask;
+}) {
+  const { today } = useTasks();
+  if (!today) {
+    return <p className="px-4 py-8 text-sm text-stone-500">読み込み中</p>;
+  }
+  return <TaskFormFields mode={mode} task={task} today={today} />;
+}
+
+function TaskFormFields({
+  mode,
+  task,
+  today,
+}: {
+  mode: "create" | "edit";
+  task?: CleaningTask;
+  today: IsoDate;
+}) {
+  const router = useRouter();
+  const { createTask, updateTask, deleteTask } = useTasks();
+  const [name, setName] = useState(task?.name ?? "");
+  const [intervalText, setIntervalText] = useState(
+    task ? String(task.cycle.interval) : "1",
+  );
+  const [unit, setUnit] = useState<CycleUnit>(task?.cycle.unit ?? "week");
+  const [neverCleaned, setNeverCleaned] = useState(task ? task.lastCleanedOn === null : false);
+  const [lastCleanedOn, setLastCleanedOn] = useState(task?.lastCleanedOn ?? today);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = parseTaskInput(
+      {
+        name,
+        interval: intervalText,
+        unit,
+        lastCleanedOn: neverCleaned ? null : lastCleanedOn,
+      },
+      today,
+    );
+    if (!parsed.ok) {
+      setErrors(parsed.errors.map((error) => error.message));
+      return;
+    }
+    setPending(true);
+    setErrors([]);
+    try {
+      if (mode === "create") await createTask(parsed.value);
+      else if (task) await updateTask(task.id, parsed.value);
+      flushSync(() => {
+        setPending(false);
+        if (mode === "create") {
+          setName("");
+          setIntervalText("1");
+          setUnit("week");
+          setNeverCleaned(false);
+          setLastCleanedOn(today);
+          setErrors([]);
+        }
+      });
+      router.push("/");
+    } catch {
+      setPending(false);
+    }
+  }
+
+  async function onDelete() {
+    if (!task) return;
+    setPending(true);
+    try {
+      await deleteTask(task.id);
+      router.push("/");
+    } catch {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#f4f1ea]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <h1 className="text-xl font-semibold tracking-tight text-stone-900">
+          {mode === "create" ? "タスクを追加" : "タスクを編集"}
+        </h1>
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-stone-700">
+          一覧へ
+        </Link>
+      </header>
+      <form
+        className="flex flex-1 flex-col gap-5 px-4 py-4 pb-[max(2rem,env(safe-area-inset-bottom))]"
+        onSubmit={(event) => void onSubmit(event)}
+      >
+        <label className="flex flex-col gap-2 text-sm font-medium text-stone-800">
+          タスク名
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={40}
+            required
+            autoComplete="off"
+            className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal text-stone-900"
+          />
+        </label>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium text-stone-800">周期</legend>
+          <div className="flex items-center gap-2">
+            <input
+              value={intervalText}
+              onChange={(event) => setIntervalText(event.target.value)}
+              inputMode="numeric"
+              aria-label="周期の数"
+              className="min-h-11 w-20 rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900"
+            />
+            <div className="grid flex-1 grid-cols-4 gap-1">
+              {UNIT_OPTIONS.map((option) => (
+                <button
+                  key={option.unit}
+                  type="button"
+                  aria-pressed={unit === option.unit}
+                  onClick={() => setUnit(option.unit)}
+                  className={`min-h-11 rounded-xl text-sm font-medium ${
+                    unit === option.unit
+                      ? "bg-stone-900 text-white"
+                      : "bg-white text-stone-700 ring-1 ring-stone-300"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </fieldset>
+        <label className="flex min-h-11 items-center gap-3 text-sm text-stone-800">
+          <input
+            type="checkbox"
+            checked={neverCleaned}
+            onChange={(event) => setNeverCleaned(event.target.checked)}
+            className="size-5"
+          />
+          まだ掃除していない
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-stone-800">
+          前回の掃除日
+          <input
+            type="date"
+            value={lastCleanedOn}
+            max={today}
+            disabled={neverCleaned}
+            onChange={(event) => setLastCleanedOn(event.target.value)}
+            className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal text-stone-900 disabled:bg-stone-100"
+          />
+        </label>
+        {errors.length > 0 ? (
+          <ul className="list-disc pl-5 text-sm text-red-800" role="alert">
+            {errors.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        ) : null}
+        <button
+          type="submit"
+          disabled={pending}
+          className="min-h-11 rounded-xl bg-emerald-800 text-sm font-semibold text-white disabled:opacity-60"
+        >
+          保存
+        </button>
+        {mode === "edit" && task ? (
+          confirmDelete ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void onDelete()}
+              className="min-h-11 rounded-xl bg-red-700 text-sm font-semibold text-white"
+            >
+              削除する
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="min-h-11 rounded-xl text-sm font-semibold text-red-700"
+            >
+              削除
+            </button>
+          )
+        ) : null}
+      </form>
+    </>
+  );
+}
+
+export function EditTask({ id }: { id: string }) {
+  const { tasks } = useTasks();
+  if (tasks === null) {
+    return <p className="px-4 py-8 text-sm text-stone-500">読み込み中</p>;
+  }
+  const task = tasks.find((item) => item.id === id);
+  if (!task) {
+    return (
+      <div className="px-4 py-8">
+        <p className="text-sm text-stone-700">タスクが見つかりません</p>
+        <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-emerald-800">
+          一覧へ
+        </Link>
+      </div>
+    );
+  }
+  return <TaskForm key={task.updatedAt} mode="edit" task={task} />;
+}
