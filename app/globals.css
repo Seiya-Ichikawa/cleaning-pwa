@@ -16,3 +16,7 @@ body {
   color: var(--foreground);
   overflow-x: hidden;
 }
+
+dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
