@@ -166,11 +166,11 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         {children}
         {undo ? (
           <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-slate-800 px-4 py-3 text-white">
+            <div className="undo-toast mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-slate-800 px-4 py-3 text-white">
               <p className="text-sm">掃除完了を記録しました</p>
               <button
                 type="button"
-                className="min-h-11 px-3 text-sm font-semibold"
+                className="pressable pressable-ghost min-h-11 px-3 text-sm font-semibold"
                 onClick={() => void value.undoComplete()}
               >
                 取り消す

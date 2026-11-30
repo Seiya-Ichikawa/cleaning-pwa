@@ -61,12 +61,12 @@ export function TaskList() {
           <button
             type="button"
             aria-label="使い方を見る"
-            className="inline-flex size-11 items-center justify-center rounded-full bg-white text-base font-semibold text-teal-800 ring-1 ring-slate-300"
+            className="pressable pressable-raise inline-flex size-11 items-center justify-center rounded-full bg-white text-base font-semibold text-teal-800 ring-1 ring-slate-300"
             onClick={() => setGuideOpen(true)}
           >
             ?
           </button>
-          <AddTaskLink className="inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white">
+          <AddTaskLink className="pressable pressable-solid inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white">
             追加
           </AddTaskLink>
         </div>
@@ -87,12 +87,14 @@ export function TaskList() {
             <p className="mt-2 text-sm leading-6 text-slate-500">
               名前と周期を登録すると、前回の掃除日からの清潔度を一覧で見られます。
             </p>
-            <AddTaskLink className="mt-5 inline-flex min-h-11 items-center rounded-full bg-teal-800 px-5 text-sm font-semibold text-white">
+            <AddTaskLink className="pressable pressable-solid mt-5 inline-flex min-h-11 items-center rounded-full bg-teal-800 px-5 text-sm font-semibold text-white">
               最初のタスクを追加
             </AddTaskLink>
           </div>
         ) : today ? (
-          ordered.map((task) => <TaskCard key={task.id} task={task} today={today} />)
+          ordered.map((task, index) => (
+            <TaskCard key={task.id} task={task} today={today} enterIndex={index} />
+          ))
         ) : null}
       </main>
     </>

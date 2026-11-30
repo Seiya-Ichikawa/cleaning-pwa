@@ -141,10 +141,10 @@ function TaskFormFields({
                   type="button"
                   aria-pressed={unit === option.unit}
                   onClick={() => setUnit(option.unit)}
-                  className={`min-h-11 rounded-xl text-sm font-medium ${
+                  className={`pressable min-h-11 rounded-xl text-sm font-medium ${
                     unit === option.unit
-                      ? "bg-teal-800 text-white"
-                      : "bg-white text-slate-700 ring-1 ring-slate-300"
+                      ? "pressable-solid bg-teal-800 text-white"
+                      : "pressable-raise bg-white text-slate-700 ring-1 ring-slate-300"
                   }`}
                 >
                   {option.label}
@@ -183,7 +183,7 @@ function TaskFormFields({
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-xl bg-teal-800 text-sm font-semibold text-white disabled:opacity-60"
+          className="pressable pressable-solid min-h-11 rounded-xl bg-teal-800 text-sm font-semibold text-white disabled:opacity-60"
         >
           保存
         </button>
@@ -193,7 +193,7 @@ function TaskFormFields({
               type="button"
               disabled={pending}
               onClick={() => void onDelete()}
-              className="min-h-11 rounded-xl bg-red-700 text-sm font-semibold text-white"
+              className="pressable pressable-danger min-h-11 rounded-xl bg-red-700 text-sm font-semibold text-white"
             >
               削除する
             </button>
@@ -201,7 +201,7 @@ function TaskFormFields({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="min-h-11 rounded-xl text-sm font-semibold text-red-700"
+              className="pressable min-h-11 rounded-xl text-sm font-semibold text-red-700"
             >
               削除
             </button>

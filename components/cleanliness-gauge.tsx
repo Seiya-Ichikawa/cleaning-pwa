@@ -4,8 +4,15 @@ import type { CleanlinessSnapshot } from "@/lib/types";
 
 const THRESHOLD_MARKS = [SOON_AT, FRESH_AT] as const;
 
-export function CleanlinessGauge({ snapshot }: { snapshot: CleanlinessSnapshot }) {
+export function CleanlinessGauge({
+  snapshot,
+  burst = 0,
+}: {
+  snapshot: CleanlinessSnapshot;
+  burst?: number;
+}) {
   const width = gaugeWidth(snapshot);
+  const filling = burst > 0 ? (burst % 2 === 1 ? "fill-a" : "fill-b") : "";
   return (
     <div className="relative h-3.5">
       <div
@@ -17,7 +24,7 @@ export function CleanlinessGauge({ snapshot }: { snapshot: CleanlinessSnapshot }
         aria-valuenow={snapshot.cleanliness}
       >
         <div
-          className={`h-full rounded-full ${gaugeClass(snapshot.level)}`}
+          className={`gauge-fill h-full rounded-full ${gaugeClass(snapshot.level)} ${filling}`}
           style={{ width: `${width}%` }}
         />
       </div>

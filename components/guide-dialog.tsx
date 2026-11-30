@@ -12,6 +12,7 @@ export function GuideDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -20,17 +21,40 @@ export function GuideDialog({
     dialog.focus();
   }, [open]);
 
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  function beginClose() {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.classList.contains("is-closing")) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      dialog.close();
+      return;
+    }
+    dialog.classList.add("is-closing");
+    closeTimer.current = window.setTimeout(() => dialog.close(), 180);
+  }
+
   if (!open) return null;
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="guide-title"
-      className="m-auto w-[min(100%-1.5rem,32rem)] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900"
+      className="guide-dialog m-auto w-[min(100%-1.5rem,32rem)] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900"
       tabIndex={-1}
+      onCancel={(event) => {
+        event.preventDefault();
+        beginClose();
+      }}
       onClose={onClose}
       onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
+        if (event.target === event.currentTarget) beginClose();
       }}
     >
       <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
@@ -60,8 +84,8 @@ export function GuideDialog({
         </p>
         <button
           type="button"
-          className="mt-5 min-h-11 w-full rounded-xl bg-teal-800 text-sm font-semibold text-white"
-          onClick={() => dialogRef.current?.close()}
+          className="pressable pressable-solid mt-5 min-h-11 w-full rounded-xl bg-teal-800 text-sm font-semibold text-white"
+          onClick={beginClose}
         >
           アプリを使い始める
         </button>
