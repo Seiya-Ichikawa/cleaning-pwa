@@ -30,25 +30,25 @@ export function TaskList() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#f4f1ea]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-[#eef3f1]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-6">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900">掃除</h1>
-          <p className="text-xs text-stone-500">汚れている順</p>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">掃除</h1>
+          <p className="text-xs text-slate-500">汚れている順</p>
         </div>
-        <AddTaskLink className="inline-flex min-h-11 items-center rounded-full bg-emerald-800 px-4 text-sm font-semibold text-white">
+        <AddTaskLink className="inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white">
           追加
         </AddTaskLink>
       </header>
-      <main className="flex flex-1 flex-col gap-3 px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <main className="grid flex-1 grid-cols-1 content-start gap-3 px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:grid-cols-2 md:gap-4 lg:px-6">
         {ordered === null ? (
-          <p className="text-sm text-stone-500">読み込み中</p>
+          <p className="text-sm text-slate-500 md:col-span-2">読み込み中</p>
         ) : ordered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-stone-300 px-4 py-10 text-center">
-            <p className="text-base font-medium text-stone-800">タスクはまだありません</p>
-            <p className="mt-2 text-sm leading-6 text-stone-500">
+          <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center md:col-span-2">
+            <p className="text-base font-medium text-slate-800">タスクはまだありません</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
               名前と周期を登録すると、前回の掃除日からの清潔度を一覧で見られます。
             </p>
-            <AddTaskLink className="mt-5 inline-flex min-h-11 items-center rounded-full bg-emerald-800 px-5 text-sm font-semibold text-white">
+            <AddTaskLink className="mt-5 inline-flex min-h-11 items-center rounded-full bg-teal-800 px-5 text-sm font-semibold text-white">
               最初のタスクを追加
             </AddTaskLink>
           </div>

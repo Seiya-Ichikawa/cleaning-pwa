@@ -47,9 +47,9 @@ export function gaugeClass(level: CleanlinessLevel): string {
       return "bg-amber-500";
     case "due":
     case "dueToday":
-      return "bg-orange-500";
+      return "bg-rose-600";
     case "overdue":
     case "never":
-      return "bg-red-600";
+      return "bg-red-700";
   }
 }

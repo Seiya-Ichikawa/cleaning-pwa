@@ -24,13 +24,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f4f1ea",
+  themeColor: "#eef3f1",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#f4f1ea] font-sans text-stone-900">
+      <body className="min-h-full bg-[#eef3f1] font-sans text-slate-900">
         <TaskProvider>{children}</TaskProvider>
       </body>
     </html>

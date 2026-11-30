@@ -152,7 +152,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <TaskContext.Provider value={value}>
-      <div className="mx-auto flex min-h-full w-full max-w-lg flex-col">
+      <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col">
         {tasks !== null && storageMode === "memory" ? (
           <p className="bg-amber-100 px-4 py-2 text-sm text-amber-950" role="status">
             このブラウザには保存できていません。表示中のデータは再読み込みで消えることがあります。
@@ -166,7 +166,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         {children}
         {undo ? (
           <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-stone-900 px-4 py-3 text-white">
+            <div className="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-slate-800 px-4 py-3 text-white">
               <p className="text-sm">掃除完了を記録しました</p>
               <button
                 type="button"

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "前回の掃除日と周期から清潔度を計算する、個人用の掃除タスク",
     start_url: "/",
     display: "standalone",
-    background_color: "#f4f1ea",
-    theme_color: "#f4f1ea",
+    background_color: "#eef3f1",
+    theme_color: "#eef3f1",
     lang: "ja",
   };
 }

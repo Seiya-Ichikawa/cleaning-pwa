@@ -24,7 +24,7 @@ export function TaskForm({
 }) {
   const { today } = useTasks();
   if (!today) {
-    return <p className="px-4 py-8 text-sm text-stone-500">読み込み中</p>;
+    return <p className="px-4 py-8 text-sm text-slate-500">読み込み中</p>;
   }
   return <TaskFormFields mode={mode} task={task} today={today} />;
 }
@@ -100,12 +100,12 @@ function TaskFormFields({
   }
 
   return (
-    <>
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#f4f1ea]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <h1 className="text-xl font-semibold tracking-tight text-stone-900">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-[#eef3f1]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
           {mode === "create" ? "タスクを追加" : "タスクを編集"}
         </h1>
-        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-stone-700">
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-teal-800">
           一覧へ
         </Link>
       </header>
@@ -113,7 +113,7 @@ function TaskFormFields({
         className="flex flex-1 flex-col gap-5 px-4 py-4 pb-[max(2rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => void onSubmit(event)}
       >
-        <label className="flex flex-col gap-2 text-sm font-medium text-stone-800">
+        <label className="flex flex-col gap-2 text-sm font-medium text-slate-800">
           タスク名
           <input
             value={name}
@@ -121,20 +121,20 @@ function TaskFormFields({
             maxLength={40}
             required
             autoComplete="off"
-            className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal text-stone-900"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
           />
         </label>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium text-stone-800">周期</legend>
-          <div className="flex items-center gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="text-sm font-medium text-slate-800">周期</legend>
+          <div className="flex min-w-0 items-center gap-2">
             <input
               value={intervalText}
               onChange={(event) => setIntervalText(event.target.value)}
               inputMode="numeric"
               aria-label="周期の数"
-              className="min-h-11 w-20 rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900"
+              className="min-h-11 w-20 shrink-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
             />
-            <div className="grid flex-1 grid-cols-4 gap-1">
+            <div className="grid min-w-0 flex-1 grid-cols-4 gap-1">
               {UNIT_OPTIONS.map((option) => (
                 <button
                   key={option.unit}
@@ -143,8 +143,8 @@ function TaskFormFields({
                   onClick={() => setUnit(option.unit)}
                   className={`min-h-11 rounded-xl text-sm font-medium ${
                     unit === option.unit
-                      ? "bg-stone-900 text-white"
-                      : "bg-white text-stone-700 ring-1 ring-stone-300"
+                      ? "bg-teal-800 text-white"
+                      : "bg-white text-slate-700 ring-1 ring-slate-300"
                   }`}
                 >
                   {option.label}
@@ -153,16 +153,16 @@ function TaskFormFields({
             </div>
           </div>
         </fieldset>
-        <label className="flex min-h-11 items-center gap-3 text-sm text-stone-800">
+        <label className="flex min-h-11 items-center gap-3 text-sm text-slate-800">
           <input
             type="checkbox"
             checked={neverCleaned}
             onChange={(event) => setNeverCleaned(event.target.checked)}
-            className="size-5"
+            className="size-5 accent-teal-800"
           />
           まだ掃除していない
         </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-stone-800">
+        <label className="flex flex-col gap-2 text-sm font-medium text-slate-800">
           前回の掃除日
           <input
             type="date"
@@ -170,7 +170,7 @@ function TaskFormFields({
             max={today}
             disabled={neverCleaned}
             onChange={(event) => setLastCleanedOn(event.target.value)}
-            className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal text-stone-900 disabled:bg-stone-100"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 disabled:bg-slate-100"
           />
         </label>
         {errors.length > 0 ? (
@@ -183,7 +183,7 @@ function TaskFormFields({
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-xl bg-emerald-800 text-sm font-semibold text-white disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-teal-800 text-sm font-semibold text-white disabled:opacity-60"
         >
           保存
         </button>
@@ -208,21 +208,21 @@ function TaskFormFields({
           )
         ) : null}
       </form>
-    </>
+    </div>
   );
 }
 
 export function EditTask({ id }: { id: string }) {
   const { tasks } = useTasks();
   if (tasks === null) {
-    return <p className="px-4 py-8 text-sm text-stone-500">読み込み中</p>;
+    return <p className="px-4 py-8 text-sm text-slate-500">読み込み中</p>;
   }
   const task = tasks.find((item) => item.id === id);
   if (!task) {
     return (
       <div className="px-4 py-8">
-        <p className="text-sm text-stone-700">タスクが見つかりません</p>
-        <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-emerald-800">
+        <p className="text-sm text-slate-700">タスクが見つかりません</p>
+        <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-teal-800">
           一覧へ
         </Link>
       </div>
