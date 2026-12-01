@@ -1,8 +1,16 @@
+import { useLayoutEffect, useState } from "react";
 import { FRESH_AT, SOON_AT } from "@/lib/cleanliness";
 import { gaugeClass, gaugeWidth } from "@/lib/labels";
 import type { CleanlinessSnapshot } from "@/lib/types";
 
 const THRESHOLD_MARKS = [SOON_AT, FRESH_AT] as const;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 export function CleanlinessGauge({
   snapshot,
@@ -12,7 +20,14 @@ export function CleanlinessGauge({
   burst?: number;
 }) {
   const width = gaugeWidth(snapshot);
-  const filling = burst > 0 ? (burst % 2 === 1 ? "fill-a" : "fill-b") : "";
+  const [shown, setShown] = useState(prefersReducedMotion);
+
+  useLayoutEffect(() => {
+    if (shown) return;
+    const frame = window.requestAnimationFrame(() => setShown(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [shown]);
+
   return (
     <div className="relative h-3.5">
       <div
@@ -24,9 +39,11 @@ export function CleanlinessGauge({
         aria-valuenow={snapshot.cleanliness}
       >
         <div
-          className={`gauge-fill h-full rounded-full ${gaugeClass(snapshot.level)} ${filling}`}
-          style={{ width: `${width}%` }}
-        />
+          className={`gauge-fill h-full rounded-full ${gaugeClass(snapshot.level)}`}
+          style={{ width: shown ? `${width}%` : "0%" }}
+        >
+          {burst > 0 ? <span key={burst} className="gauge-sheen" aria-hidden /> : null}
+        </div>
       </div>
       {THRESHOLD_MARKS.map((mark) => (
         <span

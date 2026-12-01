@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { AnimationEvent, CSSProperties } from "react";
 import Link from "next/link";
 import { evaluateTask } from "@/lib/cleanliness";
 import { formatDisplayDate } from "@/lib/dates";
@@ -9,6 +9,8 @@ import { cycleLabel, statusLabel } from "@/lib/labels";
 import type { CleaningTask, IsoDate } from "@/lib/types";
 import { CleanlinessGauge } from "@/components/cleanliness-gauge";
 import { useTasks } from "@/components/task-provider";
+
+const CELEBRATION_FALLBACK_MS = 1100;
 
 export function TaskCard({
   task,
@@ -22,6 +24,10 @@ export function TaskCard({
   const { completeTask } = useTasks();
   const snapshot = evaluateTask(task, today);
   const next = snapshot.nextDueOn ? formatDisplayDate(snapshot.nextDueOn) : "未定";
+  const pendingRef = useRef(false);
+  const [enterDelayMs] = useState(() => Math.min(Math.max(enterIndex, 0), 6) * 35);
+  const [pending, setPending] = useState(false);
+  const [entering, setEntering] = useState(true);
   const [seenUpdatedAt, setSeenUpdatedAt] = useState(task.updatedAt);
   const [armedAt, setArmedAt] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
@@ -40,19 +46,48 @@ export function TaskCard({
 
   useEffect(() => {
     if (burst === 0) return;
-    const timer = window.setTimeout(() => setBurst(0), 760);
+    const timer = window.setTimeout(() => setBurst(0), CELEBRATION_FALLBACK_MS);
     return () => window.clearTimeout(timer);
   }, [burst]);
 
   const enterStyle: CSSProperties | undefined =
-    enterIndex > 0 ? { animationDelay: `${Math.min(enterIndex, 6) * 35}ms` } : undefined;
+    entering && enterDelayMs > 0
+      ? { animationDelay: `${enterDelayMs}ms` }
+      : undefined;
+
+  function onCardAnimationEnd(event: AnimationEvent<HTMLElement>) {
+    if (event.target !== event.currentTarget) return;
+    if (event.animationName !== "card-in") return;
+    setEntering(false);
+  }
+
+  function onSparkAnimationEnd(event: AnimationEvent<HTMLSpanElement>) {
+    if (event.animationName !== "spark") return;
+    if (event.nativeEvent.pseudoElement !== "::after") return;
+    setBurst(0);
+  }
+
+  function onComplete() {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    setArmedAt(task.updatedAt);
+    void completeTask(task.id).then(
+      () => undefined,
+      () => setArmedAt(null),
+    ).finally(() => {
+      pendingRef.current = false;
+      setPending(false);
+    });
+  }
 
   return (
     <article
       className={`task-card relative min-w-0 rounded-2xl border border-slate-200 bg-white p-4 ${
-        celebrating ? "is-celebrating" : ""
-      }`}
+        entering ? "is-entering" : ""
+      } ${celebrating ? "is-celebrating" : ""}`}
       style={enterStyle}
+      onAnimationEnd={onCardAnimationEnd}
     >
       <Link href={`/tasks/${task.id}`} className="block min-w-0">
         <div className="flex items-start justify-between gap-3">
@@ -74,20 +109,27 @@ export function TaskCard({
       </Link>
       <button
         type="button"
-        className={`pressable pressable-solid mt-4 min-h-11 w-full rounded-xl bg-teal-800 text-sm font-semibold text-white ${
-          celebrating ? `is-success ${burst % 2 === 1 ? "pop-a" : "pop-b"}` : ""
-        }`}
-        onClick={() => {
-          setArmedAt(task.updatedAt);
-          void completeTask(task.id).then(
-            () => undefined,
-            () => setArmedAt(null),
-          );
-        }}
+        disabled={pending}
+        className="pressable mt-4 w-full rounded-xl disabled:opacity-60"
+        onClick={onComplete}
       >
-        {celebrating ? "記録しました" : "掃除完了"}
+        <span
+          key={burst}
+          className={`pressable-solid flex min-h-11 w-full items-center justify-center rounded-xl bg-teal-800 text-sm font-semibold text-white ${
+            celebrating ? "is-success pop" : ""
+          }`}
+        >
+          {celebrating ? "記録しました" : "掃除完了"}
+        </span>
       </button>
-      {celebrating ? <span key={burst} className="complete-spark" aria-hidden="true" /> : null}
+      {celebrating ? (
+        <span
+          key={burst}
+          className="complete-spark"
+          aria-hidden="true"
+          onAnimationEnd={onSparkAnimationEnd}
+        />
+      ) : null}
     </article>
   );
 }
