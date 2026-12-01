@@ -1,4 +1,7 @@
-# 掃除管理
+# 掃除管理アプリ
+
+<img width="400" height="210" alt="AppImage" src="https://github.com/user-attachments/assets/4f24a68f-1798-476f-9bce-569ccf74d21e" />
+
 
 > [!WARNING]
 > **WIP（Work in Progress）**: このリポジトリは現在開発途中です。実装内容や仕様は変更される可能性があります。
