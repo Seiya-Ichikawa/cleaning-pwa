@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTaskName, parseTaskInput, parseTaskStore } from "@/lib/validation";
+import {
+  assertTaskInput,
+  normalizeTaskName,
+  parseTaskInput,
+  parseTaskStore,
+} from "@/lib/validation";
 
 const TODAY = "2026-11-27";
 
@@ -70,5 +75,72 @@ describe("parseTaskStore", () => {
 
   it("rejects an unknown store version", () => {
     expect(parseTaskStore({ version: 2, tasks: [] }).ok).toBe(false);
+  });
+});
+
+describe("parseTaskInput boundaries", () => {
+  it("rejects an empty name and a name longer than 40 characters", () => {
+    const empty = parseTaskInput(
+      { name: "   ", interval: "1", unit: "week", lastCleanedOn: null },
+      TODAY,
+    );
+    const long = parseTaskInput(
+      { name: "あ".repeat(41), interval: "1", unit: "week", lastCleanedOn: null },
+      TODAY,
+    );
+    expect(empty).toMatchObject({
+      ok: false,
+      errors: [{ field: "name", message: "タスク名は1〜40文字にしてください" }],
+    });
+    expect(long).toMatchObject({
+      ok: false,
+      errors: [{ field: "name" }],
+    });
+  });
+
+  it("rejects intervals outside 1 to 99", () => {
+    for (const interval of ["0", "100"]) {
+      const parsed = parseTaskInput(
+        { name: "窓", interval, unit: "week", lastCleanedOn: null },
+        TODAY,
+      );
+      expect(parsed).toMatchObject({
+        ok: false,
+        errors: [{ field: "interval", message: "周期は1〜99の整数にしてください" }],
+      });
+    }
+  });
+
+  it("rejects an unknown cycle unit", () => {
+    const parsed = parseTaskInput(
+      { name: "窓", interval: "1", unit: "hour", lastCleanedOn: null },
+      TODAY,
+    );
+    expect(parsed).toMatchObject({
+      ok: false,
+      errors: [{ field: "unit", message: "周期の単位を選んでください" }],
+    });
+  });
+
+  it("rejects a date string that is not a real calendar day", () => {
+    const parsed = parseTaskInput(
+      { name: "窓", interval: "1", unit: "week", lastCleanedOn: "2026-02-31" },
+      TODAY,
+    );
+    expect(parsed).toMatchObject({
+      ok: false,
+      errors: [{ field: "lastCleanedOn", message: "前回の掃除日が正しくありません" }],
+    });
+  });
+});
+
+describe("assertTaskInput", () => {
+  it("throws when the input fails validation", () => {
+    expect(() =>
+      assertTaskInput(
+        { name: " ", cycle: { interval: 1, unit: "week" }, lastCleanedOn: null },
+        TODAY,
+      ),
+    ).toThrow("タスク名は1〜40文字にしてください");
   });
 });

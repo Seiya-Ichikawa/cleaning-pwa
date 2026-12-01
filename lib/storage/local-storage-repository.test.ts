@@ -71,4 +71,40 @@ describe("LocalStorageTaskRepository", () => {
     ]);
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
   });
+
+  it("updates a task and deletes it from storage", async () => {
+    const storage = new MemoryStorage();
+    const repo = new LocalStorageTaskRepository(storage);
+    const created = await repo.create({
+      name: "窓",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: addDays(todayIso(), -7),
+    });
+    const cleanedOn = addDays(todayIso(), -1);
+    const updated = await repo.update(created.id, {
+      name: "網戸",
+      cycle: { interval: 2, unit: "week" },
+      lastCleanedOn: cleanedOn,
+    });
+    expect(updated).toMatchObject({
+      id: created.id,
+      name: "網戸",
+      cycle: { interval: 2, unit: "week" },
+      lastCleanedOn: cleanedOn,
+    });
+
+    await repo.delete(created.id);
+    const reloaded = new LocalStorageTaskRepository(storage);
+    expect(await reloaded.list()).toEqual([]);
+    expect(reloaded.storageMode()).toBe("persistent");
+  });
+
+  it("keeps an empty memory copy when stored JSON cannot be parsed", async () => {
+    const storage = new MemoryStorage();
+    storage.setItem(STORAGE_KEY, "{");
+    const repo = new LocalStorageTaskRepository(storage);
+    expect(await repo.list()).toEqual([]);
+    expect(repo.storageMode()).toBe("memory");
+    expect(storage.getItem(STORAGE_KEY)).toBe("{");
+  });
 });

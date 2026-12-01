@@ -78,7 +78,7 @@ npm run dev
 npm test
 ```
 
-Vitestのテストを1回実行して終了します。
+`lib/` の日付計算、清潔度、表示ラベル、入力検証、LocalStorage 保存を Vitest（Node）で1回実行して終了します。
 
 ### Lint
 
