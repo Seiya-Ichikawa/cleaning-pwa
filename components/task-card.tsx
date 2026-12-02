@@ -6,11 +6,13 @@ import Link from "next/link";
 import { evaluateTask } from "@/lib/cleanliness";
 import { formatDisplayDate } from "@/lib/dates";
 import { cycleLabel, statusLabel } from "@/lib/labels";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { CleaningTask, IsoDate } from "@/lib/types";
 import { CleanlinessGauge } from "@/components/cleanliness-gauge";
 import { useTasks } from "@/components/task-provider";
 
 const CELEBRATION_FALLBACK_MS = 1100;
+const REDUCED_LABEL_MS = 600;
 
 export function TaskCard({
   task,
@@ -27,7 +29,7 @@ export function TaskCard({
   const pendingRef = useRef(false);
   const [enterDelayMs] = useState(() => Math.min(Math.max(enterIndex, 0), 6) * 35);
   const [pending, setPending] = useState(false);
-  const [entering, setEntering] = useState(true);
+  const [entering, setEntering] = useState(() => !prefersReducedMotion());
   const [seenUpdatedAt, setSeenUpdatedAt] = useState(task.updatedAt);
   const [armedAt, setArmedAt] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
@@ -46,7 +48,8 @@ export function TaskCard({
 
   useEffect(() => {
     if (burst === 0) return;
-    const timer = window.setTimeout(() => setBurst(0), CELEBRATION_FALLBACK_MS);
+    const delay = prefersReducedMotion() ? REDUCED_LABEL_MS : CELEBRATION_FALLBACK_MS;
+    const timer = window.setTimeout(() => setBurst(0), delay);
     return () => window.clearTimeout(timer);
   }, [burst]);
 
@@ -116,13 +119,13 @@ export function TaskCard({
         <span
           key={burst}
           className={`pressable-solid flex min-h-11 w-full items-center justify-center rounded-xl bg-teal-800 text-sm font-semibold text-white ${
-            celebrating ? "is-success pop" : ""
+            celebrating ? `is-success${prefersReducedMotion() ? "" : " pop"}` : ""
           }`}
         >
           {celebrating ? "記録しました" : "掃除完了"}
         </span>
       </button>
-      {celebrating ? (
+      {celebrating && !prefersReducedMotion() ? (
         <span
           key={burst}
           className="complete-spark"

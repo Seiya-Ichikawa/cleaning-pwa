@@ -270,10 +270,21 @@ body {
     animation: none;
   }
 
+  .task-card.is-entering,
+  .undo-toast,
   .guide-panel,
   .guide-panel.is-visible,
   .guide-panel.is-closing {
     opacity: 1;
+    transform: none;
+  }
+
+  .gauge-sheen,
+  .complete-spark,
+  .complete-spark::before,
+  .complete-spark::after,
+  .pop {
+    opacity: 0;
     transform: none;
   }
 

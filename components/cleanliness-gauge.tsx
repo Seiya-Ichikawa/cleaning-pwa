@@ -1,16 +1,10 @@
 import { useLayoutEffect, useState } from "react";
 import { FRESH_AT, SOON_AT } from "@/lib/cleanliness";
 import { gaugeClass, gaugeWidth } from "@/lib/labels";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { CleanlinessSnapshot } from "@/lib/types";
 
 const THRESHOLD_MARKS = [SOON_AT, FRESH_AT] as const;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 export function CleanlinessGauge({
   snapshot,
@@ -42,7 +36,9 @@ export function CleanlinessGauge({
           className={`gauge-fill h-full rounded-full ${gaugeClass(snapshot.level)}`}
           style={{ width: shown ? `${width}%` : "0%" }}
         >
-          {burst > 0 ? <span key={burst} className="gauge-sheen" aria-hidden /> : null}
+          {burst > 0 && !prefersReducedMotion() ? (
+            <span key={burst} className="gauge-sheen" aria-hidden />
+          ) : null}
         </div>
       </div>
       {THRESHOLD_MARKS.map((mark) => (

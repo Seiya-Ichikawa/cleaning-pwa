@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AnimationEvent } from "react";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 export const GUIDE_SEEN_KEY = "cleaning-pwa:guide-seen";
 
@@ -15,14 +16,14 @@ export function GuideDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() => open && prefersReducedMotion());
   const [closing, setClosing] = useState(false);
   const [seenOpen, setSeenOpen] = useState(open);
 
   if (open !== seenOpen) {
     setSeenOpen(open);
     if (open) {
-      setVisible(false);
+      setVisible(prefersReducedMotion());
       setClosing(false);
     }
   }
@@ -34,9 +35,10 @@ export function GuideDialog({
       dialog.showModal();
       dialog.focus();
     }
+    if (visible) return;
     const frame = window.requestAnimationFrame(() => setVisible(true));
     return () => window.cancelAnimationFrame(frame);
-  }, [open]);
+  }, [open, visible]);
 
   useEffect(() => {
     if (!closing) return;
@@ -56,7 +58,7 @@ export function GuideDialog({
   function beginClose() {
     const dialog = dialogRef.current;
     if (!dialog?.open || closing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       finishClose();
       return;
     }
