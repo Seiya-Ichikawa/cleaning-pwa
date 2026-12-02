@@ -8,16 +8,49 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
+const title = "掃除管理";
+const description = "前回の掃除日と周期から清潔度を計算する、個人用の掃除タスク";
+
 export const metadata: Metadata = {
-  title: "掃除管理",
-  description: "前回の掃除日と周期から清潔度を計算する、個人用の掃除タスク",
-  applicationName: "掃除管理",
+  metadataBase: new URL("https://cleaning-pwa-nine.vercel.app"),
+  title,
+  description,
+  applicationName: title,
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "掃除管理",
+    title,
   },
   formatDetection: { telephone: false },
+  openGraph: {
+    title,
+    description,
+    url: "/",
+    siteName: title,
+    locale: "ja_JP",
+    type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.png"],
+  },
 };
 
 export const viewport: Viewport = {
