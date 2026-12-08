@@ -6,6 +6,7 @@ import {
   parseImportPayload,
   parseTaskInput,
   parseTaskStore,
+  TASK_LIMIT_MESSAGE,
 } from "@/lib/validation";
 
 const TODAY = "2026-11-27";
@@ -98,11 +99,17 @@ describe("parseImportPayload", () => {
     });
   });
 
-  it("rejects a file that drops any record", () => {
+  it("rejects a file that drops any record or exceeds 50 tasks", () => {
     expect(parseImportPayload({ version: 1, tasks: [task, { name: "壊れた" }] })).toEqual({
       ok: false,
       message: IMPORT_INVALID_MESSAGE,
     });
+    expect(
+      parseImportPayload({
+        version: 1,
+        tasks: Array.from({ length: 51 }, () => ({ ...task, id: crypto.randomUUID() })),
+      }),
+    ).toEqual({ ok: false, message: TASK_LIMIT_MESSAGE });
   });
 });
 

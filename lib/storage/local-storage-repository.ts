@@ -1,7 +1,13 @@
 import { todayIso } from "@/lib/dates";
 import type { TaskRepository } from "@/lib/storage/repository";
 import type { CleaningTask, IsoDate, StorageMode, TaskInput, TaskStoreV1 } from "@/lib/types";
-import { assertTaskInput, parseImportPayload, parseTaskStore } from "@/lib/validation";
+import {
+  MAX_TASKS,
+  TASK_LIMIT_MESSAGE,
+  assertTaskInput,
+  parseImportPayload,
+  parseTaskStore,
+} from "@/lib/validation";
 
 export const STORAGE_KEY = "cleaning-pwa:v1";
 
@@ -32,6 +38,9 @@ export class LocalStorageTaskRepository implements TaskRepository {
 
   async create(input: TaskInput): Promise<CleaningTask> {
     this.pullLatest();
+    if (this.memory.tasks.length >= MAX_TASKS) {
+      throw new Error(TASK_LIMIT_MESSAGE);
+    }
     const checked = assertTaskInput(input, todayIso());
     const now = new Date().toISOString();
     const task: CleaningTask = {
@@ -88,10 +97,15 @@ export class LocalStorageTaskRepository implements TaskRepository {
   async restore(tasks: readonly CleaningTask[]): Promise<void> {
     const parsed = parseImportPayload({ version: 1, tasks: [...tasks] });
     if (!parsed.ok) throw new Error(parsed.message);
-    this.pullLatest();
+    this.replaceAll(parsed.tasks);
+  }
+
+  /** Supabase 成功時のローカルキャッシュ更新。検証済みの配列だけを渡す。 */
+  replaceAll(tasks: readonly CleaningTask[]) {
+    this.load();
     this.memory = {
       version: 1,
-      tasks: parsed.tasks.map((task) => ({ ...task, cycle: { ...task.cycle } })),
+      tasks: tasks.map((task) => ({ ...task, cycle: { ...task.cycle } })),
     };
     this.persist();
   }

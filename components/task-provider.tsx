@@ -54,23 +54,38 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const refresh = useCallback(async () => {
-    const repository = repositoryRef.current;
-    if (!repository) return;
+  const applySnapshot = useCallback(async (repository: TaskRepository) => {
     setTasks(await repository.list());
     setStorageMode(repository.storageMode());
   }, []);
 
   useEffect(() => {
-    repositoryRef.current = createTaskRepository();
     let active = true;
-    void repositoryRef.current.list().then((items) => {
-      if (!active || !repositoryRef.current) return;
-      setToday(todayIso());
-      setTasks(items);
-      setStorageMode(repositoryRef.current.storageMode());
-      readyRef.current = true;
-    });
+    void (async () => {
+      try {
+        const repository = await createTaskRepository();
+        if (!active) return;
+        repositoryRef.current = repository;
+        const items = await repository.list();
+        if (!active) return;
+        setToday(todayIso());
+        setTasks(items);
+        setStorageMode(repository.storageMode());
+        readyRef.current = true;
+      } catch {
+        if (!active) return;
+        const fallback = repositoryRef.current;
+        setToday(todayIso());
+        if (fallback) {
+          setTasks(await fallback.list().catch(() => []));
+          setStorageMode(fallback.storageMode());
+        } else {
+          setTasks([]);
+        }
+        setError("保存データを読み込めませんでした");
+        readyRef.current = true;
+      }
+    })();
     return () => {
       active = false;
       clearUndoTimer();
@@ -108,7 +123,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       try {
         await action(repository);
         setError(null);
-        await refresh();
+        setStorageMode(repository.storageMode());
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : "保存できませんでした";
         if (message !== "処理中です") setError(message);
@@ -117,7 +132,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         inFlight.current = false;
       }
     },
-    [refresh],
+    [],
   );
 
   const value = useMemo<TaskContextValue>(
@@ -132,31 +147,35 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
           clearUndoTimer();
           setUndo(null);
           await repository.create(input);
+          await applySnapshot(repository);
         }),
       updateTask: (id, input) =>
         run(async (repository) => {
           clearUndoTimer();
           setUndo(null);
           await repository.update(id, input);
+          await applySnapshot(repository);
         }),
       deleteTask: (id) =>
         run(async (repository) => {
           clearUndoTimer();
           setUndo(null);
           await repository.delete(id);
+          await applySnapshot(repository);
         }),
       completeTask: (id) =>
         run(async (repository) => {
-          const current = (await repository.list()).find((task) => task.id === id);
+          const current = tasks?.find((task) => task.id === id);
           if (!current) throw new Error("タスクが見つかりません");
           await repository.complete(id, today ?? todayIso());
+          await applySnapshot(repository);
           armUndo({ taskId: id, previous: current.lastCleanedOn });
         }),
       undoComplete: () =>
         run(async (repository) => {
           if (!undo) return;
           clearUndoTimer();
-          const current = (await repository.list()).find((task) => task.id === undo.taskId);
+          const current = tasks?.find((task) => task.id === undo.taskId);
           if (!current) {
             setUndo(null);
             return;
@@ -167,16 +186,18 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
             lastCleanedOn: undo.previous,
           });
           setUndo(null);
+          await applySnapshot(repository);
         }),
       replaceTasks: (next) =>
         run(async (repository) => {
           clearUndoTimer();
           setUndo(null);
           await repository.restore(next);
+          await applySnapshot(repository);
         }),
       reloadTasks,
     }),
-    [armUndo, clearUndoTimer, error, reloadTasks, run, storageMode, tasks, today, undo],
+    [applySnapshot, armUndo, clearUndoTimer, error, reloadTasks, run, storageMode, tasks, today, undo],
   );
 
   return (
@@ -185,6 +206,11 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         {tasks !== null && storageMode === "memory" ? (
           <p className="bg-amber-100 px-4 py-2 text-sm text-amber-950" role="status">
             このブラウザには保存できていません。表示中のデータは再読み込みで消えることがあります。
+          </p>
+        ) : null}
+        {tasks !== null && storageMode === "degraded" ? (
+          <p className="bg-amber-100 px-4 py-2 text-sm text-amber-950" role="status">
+            クラウドに接続できないため、この端末の内容を表示しています。接続が戻るまで変更は保存されません。
           </p>
         ) : null}
         {error ? (
@@ -200,7 +226,9 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 className="pressable pressable-ghost min-h-11 px-3 text-sm font-semibold"
-                onClick={() => void value.undoComplete()}
+                onClick={() => {
+                  void value.undoComplete().catch(() => undefined);
+                }}
               >
                 取り消す
               </button>

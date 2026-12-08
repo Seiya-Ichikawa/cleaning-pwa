@@ -1,8 +1,7 @@
 import type { IsoDate, StorageMode, TaskInput, CleaningTask } from "@/lib/types";
 
 /**
- * 第1段階は LocalStorage 実装だけを使う。
- * 第2段階では同じインターフェースの Supabase 実装に差し替える。
+ * LocalStorage と Supabase は同じインターフェースで切り替える。
  * 遠隔の行だけが user_id を持ち、ドメイン型には持たせない。
  */
 export interface TaskRepository {
@@ -13,7 +12,7 @@ export interface TaskRepository {
   update(id: string, input: TaskInput): Promise<CleaningTask>;
   delete(id: string): Promise<void>;
   complete(id: string, cleanedOn: IsoDate): Promise<CleaningTask>;
-  /** 検証済みの全件で入れ替える。 */
+  /** 検証済みの全件で入れ替える。Supabase ではそのユーザーの行も入れ替える。 */
   restore(tasks: readonly CleaningTask[]): Promise<void>;
   storageMode(): StorageMode;
 }

@@ -52,4 +52,4 @@ export interface TaskStoreV1 {
   tasks: CleaningTask[];
 }
 
-export type StorageMode = "persistent" | "memory";
+export type StorageMode = "persistent" | "memory" | "remote" | "degraded";

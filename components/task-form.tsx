@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CleaningTask, CycleUnit, IsoDate } from "@/lib/types";
 import { parseTaskInput } from "@/lib/validation";
@@ -50,9 +50,16 @@ function TaskFormFields({
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const cooldownUntil = useRef(0);
+
+  function blocked(): boolean {
+    return pendingRef.current || Date.now() < cooldownUntil.current;
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (blocked()) return;
     const parsed = parseTaskInput(
       {
         name,
@@ -66,13 +73,14 @@ function TaskFormFields({
       setErrors(parsed.errors.map((error) => error.message));
       return;
     }
+    pendingRef.current = true;
     setPending(true);
     setErrors([]);
     try {
       if (mode === "create") await createTask(parsed.value);
       else if (task) await updateTask(task.id, parsed.value);
+      cooldownUntil.current = Date.now() + 1000;
       flushSync(() => {
-        setPending(false);
         if (mode === "create") {
           setName("");
           setIntervalText("1");
@@ -84,17 +92,21 @@ function TaskFormFields({
       });
       router.push("/");
     } catch {
+      pendingRef.current = false;
       setPending(false);
     }
   }
 
   async function onDelete() {
-    if (!task) return;
+    if (!task || blocked()) return;
+    pendingRef.current = true;
     setPending(true);
     try {
       await deleteTask(task.id);
+      cooldownUntil.current = Date.now() + 1000;
       router.push("/");
     } catch {
+      pendingRef.current = false;
       setPending(false);
     }
   }
