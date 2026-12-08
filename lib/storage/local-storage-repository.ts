@@ -1,7 +1,7 @@
 import { todayIso } from "@/lib/dates";
 import type { TaskRepository } from "@/lib/storage/repository";
 import type { CleaningTask, IsoDate, StorageMode, TaskInput, TaskStoreV1 } from "@/lib/types";
-import { assertTaskInput, parseTaskStore } from "@/lib/validation";
+import { assertTaskInput, parseImportPayload, parseTaskStore } from "@/lib/validation";
 
 export const STORAGE_KEY = "cleaning-pwa:v1";
 
@@ -22,8 +22,16 @@ export class LocalStorageTaskRepository implements TaskRepository {
     return this.memory.tasks.map((task) => ({ ...task, cycle: { ...task.cycle } }));
   }
 
+  async reload(): Promise<CleaningTask[]> {
+    if (!(this.mode === "memory" && this.loaded)) {
+      this.loaded = false;
+      this.load();
+    }
+    return this.list();
+  }
+
   async create(input: TaskInput): Promise<CleaningTask> {
-    this.load();
+    this.pullLatest();
     const checked = assertTaskInput(input, todayIso());
     const now = new Date().toISOString();
     const task: CleaningTask = {
@@ -40,7 +48,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
   }
 
   async update(id: string, input: TaskInput): Promise<CleaningTask> {
-    this.load();
+    this.pullLatest();
     const checked = assertTaskInput(input, todayIso());
     const current = this.memory.tasks.find((task) => task.id === id);
     if (!current) throw new Error("タスクが見つかりません");
@@ -56,7 +64,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
   }
 
   async delete(id: string): Promise<void> {
-    this.load();
+    this.pullLatest();
     const exists = this.memory.tasks.some((task) => task.id === id);
     if (!exists) throw new Error("タスクが見つかりません");
     this.memory = {
@@ -67,7 +75,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
   }
 
   async complete(id: string, cleanedOn: IsoDate): Promise<CleaningTask> {
-    this.load();
+    this.pullLatest();
     const current = this.memory.tasks.find((task) => task.id === id);
     if (!current) throw new Error("タスクが見つかりません");
     return this.update(id, {
@@ -77,12 +85,30 @@ export class LocalStorageTaskRepository implements TaskRepository {
     });
   }
 
+  async restore(tasks: readonly CleaningTask[]): Promise<void> {
+    const parsed = parseImportPayload({ version: 1, tasks: [...tasks] });
+    if (!parsed.ok) throw new Error(parsed.message);
+    this.pullLatest();
+    this.memory = {
+      version: 1,
+      tasks: parsed.tasks.map((task) => ({ ...task, cycle: { ...task.cycle } })),
+    };
+    this.persist();
+  }
+
   private replace(next: CleaningTask) {
     this.memory = {
       version: 1,
       tasks: this.memory.tasks.map((task) => (task.id === next.id ? next : task)),
     };
     this.persist();
+  }
+
+  /** 保存直前に他タブの内容を取り込む。メモリモードの内容は捨てない。 */
+  private pullLatest() {
+    if (this.mode === "memory" && this.loaded) return;
+    this.loaded = false;
+    this.load();
   }
 
   private load() {

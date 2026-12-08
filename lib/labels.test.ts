@@ -50,7 +50,7 @@ describe("gaugeClass", () => {
   it("maps each cleanliness level to its bar color", () => {
     const classes: Record<CleanlinessLevel, string> = {
       fresh: "bg-emerald-600",
-      soon: "bg-amber-500",
+      soon: "bg-amber-700",
       due: "bg-rose-600",
       dueToday: "bg-rose-600",
       overdue: "bg-red-700",

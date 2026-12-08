@@ -11,7 +11,7 @@ function NewTaskForm() {
 
 export default function NewTaskPage() {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-sm text-slate-500">読み込み中</p>}>
+    <Suspense fallback={<p className="px-4 py-8 text-sm text-slate-600">読み込み中</p>}>
       <NewTaskForm />
     </Suspense>
   );

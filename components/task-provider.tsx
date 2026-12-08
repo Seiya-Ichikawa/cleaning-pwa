@@ -30,6 +30,8 @@ interface TaskContextValue {
   deleteTask: (id: string) => Promise<void>;
   completeTask: (id: string) => Promise<void>;
   undoComplete: () => Promise<void>;
+  replaceTasks: (tasks: readonly CleaningTask[]) => Promise<void>;
+  reloadTasks: () => Promise<void>;
 }
 
 const TaskContext = createContext<TaskContextValue | null>(null);
@@ -37,6 +39,8 @@ const TaskContext = createContext<TaskContextValue | null>(null);
 export function TaskProvider({ children }: { children: React.ReactNode }) {
   const repositoryRef = useRef<TaskRepository | null>(null);
   const undoTimer = useRef<number | null>(null);
+  const inFlight = useRef(false);
+  const readyRef = useRef(false);
   const [tasks, setTasks] = useState<CleaningTask[] | null>(null);
   const [today, setToday] = useState<IsoDate | null>(null);
   const [storageMode, setStorageMode] = useState<StorageMode>("persistent");
@@ -65,12 +69,26 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       setToday(todayIso());
       setTasks(items);
       setStorageMode(repositoryRef.current.storageMode());
+      readyRef.current = true;
     });
     return () => {
       active = false;
       clearUndoTimer();
     };
   }, [clearUndoTimer]);
+
+  const reloadTasks = useCallback(async () => {
+    const repository = repositoryRef.current;
+    if (!repository || !readyRef.current || inFlight.current) return;
+    try {
+      const items = await repository.reload();
+      if (inFlight.current) return;
+      setTasks(items);
+      setStorageMode(repository.storageMode());
+    } catch {
+      // 読み直しに失敗したときは、いま表示している内容を残す。
+    }
+  }, []);
 
   const armUndo = useCallback(
     (next: UndoState) => {
@@ -85,14 +103,18 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     async (action: (repository: TaskRepository) => Promise<void>) => {
       const repository = repositoryRef.current;
       if (!repository) throw new Error("保存の準備ができていません");
+      if (inFlight.current) throw new Error("処理中です");
+      inFlight.current = true;
       try {
         await action(repository);
         setError(null);
         await refresh();
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : "保存できませんでした";
-        setError(message);
+        if (message !== "処理中です") setError(message);
         throw caught;
+      } finally {
+        inFlight.current = false;
       }
     },
     [refresh],
@@ -146,8 +168,15 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
           });
           setUndo(null);
         }),
+      replaceTasks: (next) =>
+        run(async (repository) => {
+          clearUndoTimer();
+          setUndo(null);
+          await repository.restore(next);
+        }),
+      reloadTasks,
     }),
-    [armUndo, clearUndoTimer, error, run, storageMode, tasks, today, undo],
+    [armUndo, clearUndoTimer, error, reloadTasks, run, storageMode, tasks, today, undo],
   );
 
   return (

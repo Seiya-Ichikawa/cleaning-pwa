@@ -99,6 +99,66 @@ describe("LocalStorageTaskRepository", () => {
     expect(reloaded.storageMode()).toBe("persistent");
   });
 
+  it("keeps another tab's task when this tab saves afterwards", async () => {
+    const storage = new MemoryStorage();
+    const first = new LocalStorageTaskRepository(storage);
+    const second = new LocalStorageTaskRepository(storage);
+    await first.create({
+      name: "浴室",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: todayIso(),
+    });
+    await second.create({
+      name: "台所",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: todayIso(),
+    });
+    await first.create({
+      name: "玄関",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: todayIso(),
+    });
+    const names = (await new LocalStorageTaskRepository(storage).list())
+      .map((task) => task.name)
+      .sort();
+    expect(names).toEqual(["台所", "浴室", "玄関"]);
+  });
+
+  it("replaces every task from a backup and rejects a broken one", async () => {
+    const storage = new MemoryStorage();
+    const repo = new LocalStorageTaskRepository(storage);
+    await repo.create({
+      name: "浴室",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: todayIso(),
+    });
+    const now = new Date().toISOString();
+    await repo.restore([
+      {
+        id: "44444444-4444-4444-8444-444444444444",
+        name: "玄関",
+        cycle: { interval: 2, unit: "week" },
+        lastCleanedOn: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+    expect((await repo.list()).map((task) => task.name)).toEqual(["玄関"]);
+    await expect(
+      repo.restore([
+        {
+          id: "55555555-5555-4555-8555-555555555555",
+          name: " ",
+          cycle: { interval: 1, unit: "week" },
+          lastCleanedOn: null,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ]),
+    ).rejects.toThrow("読み込めないファイルです");
+    expect((await repo.list()).map((task) => task.name)).toEqual(["玄関"]);
+  });
+
   it("keeps an empty memory copy when stored JSON cannot be parsed", async () => {
     const storage = new MemoryStorage();
     storage.setItem(STORAGE_KEY, "{");

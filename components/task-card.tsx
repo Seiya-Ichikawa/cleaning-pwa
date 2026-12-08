@@ -101,7 +101,7 @@ export function TaskCard({
             {snapshot.cleanliness}%
           </p>
         </div>
-        <p className="mt-1 text-sm text-slate-500">{cycleLabel(task.cycle)}</p>
+        <p className="mt-1 text-sm text-slate-600">{cycleLabel(task.cycle)}</p>
         <div className="mt-3">
           <CleanlinessGauge snapshot={snapshot} burst={burst} />
         </div>
@@ -114,6 +114,7 @@ export function TaskCard({
         type="button"
         disabled={pending}
         className="pressable mt-4 w-full rounded-xl disabled:opacity-60"
+        aria-label={celebrating ? `${task.name}を記録しました` : `${task.name}を掃除完了`}
         onClick={onComplete}
       >
         <span

@@ -144,6 +144,19 @@ export function parseStoredTask(value: unknown): CleaningTask | null {
   };
 }
 
+export const IMPORT_INVALID_MESSAGE = "読み込めないファイルです";
+
+/** 書き出しファイルは全件入れ替えにだけ使う。一部でも壊れていたら拒否する。 */
+export function parseImportPayload(
+  raw: unknown,
+): { ok: true; tasks: CleaningTask[] } | { ok: false; message: string } {
+  const parsed = parseTaskStore(raw);
+  if (!parsed.ok || parsed.dropped > 0) {
+    return { ok: false, message: IMPORT_INVALID_MESSAGE };
+  }
+  return { ok: true, tasks: parsed.tasks };
+}
+
 export function parseTaskStore(
   raw: unknown,
 ): { ok: true; tasks: CleaningTask[]; dropped: number } | { ok: false } {

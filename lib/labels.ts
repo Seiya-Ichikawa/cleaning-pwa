@@ -44,7 +44,7 @@ export function gaugeClass(level: CleanlinessLevel): string {
     case "fresh":
       return "bg-emerald-600";
     case "soon":
-      return "bg-amber-500";
+      return "bg-amber-700";
     case "due":
     case "dueToday":
       return "bg-rose-600";

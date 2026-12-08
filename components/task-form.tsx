@@ -24,7 +24,7 @@ export function TaskForm({
 }) {
   const { today } = useTasks();
   if (!today) {
-    return <p className="px-4 py-8 text-sm text-slate-500">読み込み中</p>;
+    return <p className="px-4 py-8 text-sm text-slate-600">読み込み中</p>;
   }
   return <TaskFormFields mode={mode} task={task} today={today} />;
 }
@@ -215,7 +215,7 @@ function TaskFormFields({
 export function EditTask({ id }: { id: string }) {
   const { tasks } = useTasks();
   if (tasks === null) {
-    return <p className="px-4 py-8 text-sm text-slate-500">読み込み中</p>;
+    return <p className="px-4 py-8 text-sm text-slate-600">読み込み中</p>;
   }
   const task = tasks.find((item) => item.id === id);
   if (!task) {

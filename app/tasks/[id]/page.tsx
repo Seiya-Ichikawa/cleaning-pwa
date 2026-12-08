@@ -13,7 +13,7 @@ function EditTaskFromParams() {
 
 export default function EditTaskPage() {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-sm text-slate-500">読み込み中</p>}>
+    <Suspense fallback={<p className="px-4 py-8 text-sm text-slate-600">読み込み中</p>}>
       <EditTaskFromParams />
     </Suspense>
   );
