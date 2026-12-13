@@ -49,7 +49,7 @@ iPhoneのSafariからホーム画面に追加して使用できる、個人用�
 
 ## Supabase を使うとき
 
-保存先の切り替えは実装済みです。未設定のときは LocalStorage のままです。使う場合は、Supabase で匿名サインインだけを有効にし、[`supabase/migrations/001_tasks.sql`](supabase/migrations/001_tasks.sql) を SQL Editor で実行してから、公開 URL と anon key を環境変数に入れます。`service_role` キーはアプリにも Vercel にも置かないでください。手順の変数名は [`.env.example`](.env.example) にあります。
+保存先の切り替えは実装済みです。未設定のときは LocalStorage のままです。使う場合は、Supabase で匿名サインインだけを有効にし、[`supabase/migrations/001_tasks.sql`](supabase/migrations/001_tasks.sql) を SQL Editor で実行してから、Project URL（`https://xxxx.supabase.co`）と anon key を環境変数に入れます。URL に `/rest/v1` が付いていても、接続先はプロジェクトのオリジンに直します。`service_role` キーはアプリにも Vercel にも置かないでください。手順の変数名は [`.env.example`](.env.example) にあります。
 
 ## 使用技術
 
