@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { LocalStorageTaskRepository } from "@/lib/storage/local-storage-repository";
+import { normalizeSupabaseUrl } from "@/lib/storage/supabase-url";
 import type { TaskRepository } from "@/lib/storage/repository";
 import {
   RemoteRequestError,
@@ -26,7 +27,7 @@ export function getSupabaseBrowserClient(): SupabaseClient {
   if (!url || !key) {
     throw new Error("Supabase の公開設定がありません");
   }
-  browserClient = createClient(url, key, {
+  browserClient = createClient(normalizeSupabaseUrl(url), key, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
