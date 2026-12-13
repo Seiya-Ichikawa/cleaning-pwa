@@ -27,8 +27,11 @@ export function TaskCard({
   const snapshot = evaluateTask(task, today);
   const next = snapshot.nextDueOn ? formatDisplayDate(snapshot.nextDueOn) : "未定";
   const pendingRef = useRef(false);
+  const cooldownUntil = useRef(0);
+  const cooldownTimer = useRef<number | null>(null);
   const [enterDelayMs] = useState(() => Math.min(Math.max(enterIndex, 0), 6) * 35);
   const [pending, setPending] = useState(false);
+  const [cooling, setCooling] = useState(false);
   const [entering, setEntering] = useState(() => !prefersReducedMotion());
   const [seenUpdatedAt, setSeenUpdatedAt] = useState(task.updatedAt);
   const [armedAt, setArmedAt] = useState<string | null>(null);
@@ -53,6 +56,13 @@ export function TaskCard({
     return () => window.clearTimeout(timer);
   }, [burst]);
 
+  useEffect(
+    () => () => {
+      if (cooldownTimer.current !== null) window.clearTimeout(cooldownTimer.current);
+    },
+    [],
+  );
+
   const enterStyle: CSSProperties | undefined =
     entering && enterDelayMs > 0
       ? { animationDelay: `${enterDelayMs}ms` }
@@ -71,17 +81,27 @@ export function TaskCard({
   }
 
   function onComplete() {
-    if (pendingRef.current) return;
+    if (pendingRef.current || Date.now() < cooldownUntil.current) return;
     pendingRef.current = true;
     setPending(true);
     setArmedAt(task.updatedAt);
     void completeTask(task.id).then(
-      () => undefined,
-      () => setArmedAt(null),
-    ).finally(() => {
-      pendingRef.current = false;
-      setPending(false);
-    });
+      () => {
+        cooldownUntil.current = Date.now() + 1000;
+        pendingRef.current = false;
+        setPending(false);
+        setCooling(true);
+        cooldownTimer.current = window.setTimeout(() => {
+          cooldownTimer.current = null;
+          setCooling(false);
+        }, 1000);
+      },
+      () => {
+        setArmedAt(null);
+        pendingRef.current = false;
+        setPending(false);
+      },
+    );
   }
 
   return (
@@ -112,8 +132,8 @@ export function TaskCard({
       </Link>
       <button
         type="button"
-        disabled={pending}
-        className="pressable mt-4 w-full rounded-xl disabled:opacity-60"
+        disabled={pending || cooling}
+        className={`pressable mt-4 w-full rounded-xl ${pending ? "opacity-60" : ""}`}
         aria-label={celebrating ? `${task.name}を記録しました` : `${task.name}を掃除完了`}
         onClick={onComplete}
       >

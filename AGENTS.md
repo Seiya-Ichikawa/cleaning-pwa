@@ -11,8 +11,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # Agent instructions
 
 ## Project facts
-- Use **npm** (`package-lock.json` is committed). Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, and Vitest. The current data store is browser `localStorage`; validation is implemented in `lib/validation.ts` and tested with Vitest.
-- There is currently **no database, authentication system, or external validation library**. Supabase/PostgreSQL and authentication are future plans only; do not implement or describe them as active without explicit approval.
+- Use **npm** (`package-lock.json` is committed). Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, and Vitest. The default data store is browser `localStorage`. When `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are both set and `NEXT_PUBLIC_DATA_SOURCE` is not `local`, the client uses Supabase with anonymous sign-in. Validation is implemented in `lib/validation.ts` and tested with Vitest.
+- There is no email/password login and no server-side database client. Supabase stays inactive unless those public env vars are set. Never add a `service_role` key, `NEXT_PUBLIC_` secret, or login screen. The anon key is public by design and must be paired with RLS.
 - Main areas: `app/` (routes and layouts), `components/` (UI), `lib/` (domain logic, validation, storage/repository abstractions and tests). Follow the existing `@/*` import alias.
 
 ## Safety and security

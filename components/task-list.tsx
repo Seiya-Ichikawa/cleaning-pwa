@@ -52,7 +52,7 @@ function downloadTasks(tasks: CleaningTask[], today: string) {
 }
 
 export function TaskList() {
-  const { tasks, today, replaceTasks, reloadTasks } = useTasks();
+  const { tasks, today, storageMode, replaceTasks, reloadTasks } = useTasks();
   const ordered = tasks === null || today === null ? null : sortTasks(tasks, today);
   const [guideOpen, setGuideOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -205,6 +205,7 @@ export function TaskList() {
       ) : null}
       <GuideDialog
         open={guideOpen}
+        storageMode={storageMode}
         onClose={() => {
           markGuideSeen();
           setGuideOpen(false);

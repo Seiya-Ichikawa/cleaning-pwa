@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnimationEvent } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import type { StorageMode } from "@/lib/types";
 
 export const GUIDE_SEEN_KEY = "cleaning-pwa:guide-seen";
 
@@ -10,9 +11,11 @@ const CLOSE_FALLBACK_MS = 400;
 
 export function GuideDialog({
   open,
+  storageMode,
   onClose,
 }: {
   open: boolean;
+  storageMode: StorageMode;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -108,7 +111,9 @@ export function GuideDialog({
             <li>「掃除完了」を押して、掃除日と次回予定を更新する</li>
           </ol>
           <p className="mt-4 text-sm leading-6 text-slate-600">
-            データはこのブラウザの中に保存され、サーバーには送られません。ブラウザのデータを消したときや、別の端末で開いたときは残らないことがあります。一覧の「書き出す」で控えを保存できます。
+            {storageMode === "remote"
+              ? "タスクは、このブラウザの匿名セッションに紐づいてクラウドに保存されます。サイトデータを消したときや、別のブラウザで開いたときは、新しい空の領域になります。一覧の「書き出す」で控えを保存できます。"
+              : "データはこのブラウザの中に保存され、サーバーには送られません。ブラウザのデータを消したときや、別の端末で開いたときは残らないことがあります。一覧の「書き出す」で控えを保存できます。"}
           </p>
           <p className="mt-3 text-sm leading-6 break-all">
             <a

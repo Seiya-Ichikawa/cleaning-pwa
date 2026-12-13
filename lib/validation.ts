@@ -7,6 +7,9 @@ import {
   type TaskInput,
 } from "@/lib/types";
 
+export const MAX_TASKS = 50;
+export const TASK_LIMIT_MESSAGE = "タスクは50件までです";
+
 const UNSAFE_CHARS =
   /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
 const UUID =
@@ -153,6 +156,9 @@ export function parseImportPayload(
   const parsed = parseTaskStore(raw);
   if (!parsed.ok || parsed.dropped > 0) {
     return { ok: false, message: IMPORT_INVALID_MESSAGE };
+  }
+  if (parsed.tasks.length > MAX_TASKS) {
+    return { ok: false, message: TASK_LIMIT_MESSAGE };
   }
   return { ok: true, tasks: parsed.tasks };
 }

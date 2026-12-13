@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, todayIso } from "@/lib/dates";
+import { TASK_LIMIT_MESSAGE } from "@/lib/validation";
 import {
   LocalStorageTaskRepository,
   STORAGE_KEY,
@@ -97,6 +98,30 @@ describe("LocalStorageTaskRepository", () => {
     const reloaded = new LocalStorageTaskRepository(storage);
     expect(await reloaded.list()).toEqual([]);
     expect(reloaded.storageMode()).toBe("persistent");
+  });
+
+  it("rejects a task after 50 already exist", async () => {
+    const storage = new MemoryStorage();
+    const repo = new LocalStorageTaskRepository(storage);
+    const now = new Date().toISOString();
+    repo.replaceAll(
+      Array.from({ length: 50 }, (_, index) => ({
+        id: crypto.randomUUID(),
+        name: `場所${index + 1}`,
+        cycle: { interval: 1, unit: "week" as const },
+        lastCleanedOn: todayIso(),
+        createdAt: now,
+        updatedAt: now,
+      })),
+    );
+    await expect(
+      repo.create({
+        name: "追加",
+        cycle: { interval: 1, unit: "week" },
+        lastCleanedOn: todayIso(),
+      }),
+    ).rejects.toThrow(TASK_LIMIT_MESSAGE);
+    expect(await repo.list()).toHaveLength(50);
   });
 
   it("keeps another tab's task when this tab saves afterwards", async () => {
