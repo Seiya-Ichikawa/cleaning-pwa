@@ -12,7 +12,6 @@ import {
   MAX_TASKS,
   TASK_LIMIT_MESSAGE,
   assertTaskInput,
-  parseImportPayload,
   parseStoredTask,
 } from "@/lib/validation";
 
@@ -213,59 +212,6 @@ export class SupabaseTaskRepository implements TaskRepository {
       cycle: current.cycle,
       lastCleanedOn: cleanedOn,
     });
-  }
-
-  async restore(tasks: readonly CleaningTask[]): Promise<void> {
-    const parsed = parseImportPayload({ version: 1, tasks: [...tasks] });
-    if (!parsed.ok) throw new Error(parsed.message);
-    const desired = parsed.tasks;
-
-    let current: CleaningTask[];
-    try {
-      const userId = await this.auth.getSessionUserId();
-      if (!userId) await this.auth.signInAnonymously();
-      current = await this.readRemote();
-    } catch {
-      this.phase = "degraded";
-      throw new Error(WRITE_BLOCKED_MESSAGE);
-    }
-
-    try {
-      const desiredIds = new Set(desired.map((task) => task.id));
-      for (const existing of current) {
-        if (!desiredIds.has(existing.id)) {
-          await this.write(() => this.remote.remove(existing.id));
-        }
-      }
-      const currentIds = new Set(current.map((task) => task.id));
-      const saved: CleaningTask[] = [];
-      for (const task of desired) {
-        const row = toWriteRow(task);
-        const body = {
-          name: row.name,
-          cycle_interval: row.cycle_interval,
-          cycle_unit: row.cycle_unit,
-          last_cleaned_on: row.last_cleaned_on,
-        };
-        const next = currentIds.has(task.id)
-          ? await this.write(() => this.requireTask(this.remote.update(task.id, body)))
-          : await this.write(() => this.requireTask(this.remote.insert(row)));
-        saved.push(next);
-      }
-      this.snapshot = saved;
-      this.local.replaceAll(saved);
-      this.phase = "remote";
-    } catch (error) {
-      try {
-        const remoteTasks = await this.readRemote();
-        this.snapshot = remoteTasks;
-        this.local.replaceAll(remoteTasks);
-        this.phase = "remote";
-      } catch {
-        this.phase = "degraded";
-      }
-      throw error;
-    }
   }
 
   /** 他タブが LocalStorage に書いたキャッシュを、次の書き込みの土台にする。 */

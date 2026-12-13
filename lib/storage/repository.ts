@@ -12,7 +12,5 @@ export interface TaskRepository {
   update(id: string, input: TaskInput): Promise<CleaningTask>;
   delete(id: string): Promise<void>;
   complete(id: string, cleanedOn: IsoDate): Promise<CleaningTask>;
-  /** 検証済みの全件で入れ替える。Supabase ではそのユーザーの行も入れ替える。 */
-  restore(tasks: readonly CleaningTask[]): Promise<void>;
   storageMode(): StorageMode;
 }

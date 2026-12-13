@@ -5,7 +5,6 @@ import {
   MAX_TASKS,
   TASK_LIMIT_MESSAGE,
   assertTaskInput,
-  parseImportPayload,
   parseTaskStore,
 } from "@/lib/validation";
 
@@ -92,12 +91,6 @@ export class LocalStorageTaskRepository implements TaskRepository {
       cycle: current.cycle,
       lastCleanedOn: cleanedOn,
     });
-  }
-
-  async restore(tasks: readonly CleaningTask[]): Promise<void> {
-    const parsed = parseImportPayload({ version: 1, tasks: [...tasks] });
-    if (!parsed.ok) throw new Error(parsed.message);
-    this.replaceAll(parsed.tasks);
   }
 
   /** Supabase 成功時のローカルキャッシュ更新。検証済みの配列だけを渡す。 */
