@@ -30,7 +30,6 @@ interface TaskContextValue {
   deleteTask: (id: string) => Promise<void>;
   completeTask: (id: string) => Promise<void>;
   undoComplete: () => Promise<void>;
-  replaceTasks: (tasks: readonly CleaningTask[]) => Promise<void>;
   reloadTasks: () => Promise<void>;
 }
 
@@ -186,13 +185,6 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
             lastCleanedOn: undo.previous,
           });
           setUndo(null);
-          await applySnapshot(repository);
-        }),
-      replaceTasks: (next) =>
-        run(async (repository) => {
-          clearUndoTimer();
-          setUndo(null);
-          await repository.restore(next);
           await applySnapshot(repository);
         }),
       reloadTasks,

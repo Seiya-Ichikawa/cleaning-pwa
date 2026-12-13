@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   assertTaskInput,
-  IMPORT_INVALID_MESSAGE,
   normalizeTaskName,
-  parseImportPayload,
   parseTaskInput,
   parseTaskStore,
-  TASK_LIMIT_MESSAGE,
 } from "@/lib/validation";
 
 const TODAY = "2026-11-27";
@@ -78,38 +75,6 @@ describe("parseTaskStore", () => {
 
   it("rejects an unknown store version", () => {
     expect(parseTaskStore({ version: 2, tasks: [] }).ok).toBe(false);
-  });
-});
-
-describe("parseImportPayload", () => {
-  const task = {
-    id: "11111111-1111-4111-8111-111111111111",
-    name: "窓",
-    cycle: { interval: 1, unit: "week" },
-    lastCleanedOn: null,
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
-  };
-
-  it("accepts a complete backup, including an empty list", () => {
-    expect(parseImportPayload({ version: 1, tasks: [task] }).ok).toBe(true);
-    expect(parseImportPayload({ version: 1, tasks: [] })).toEqual({
-      ok: true,
-      tasks: [],
-    });
-  });
-
-  it("rejects a file that drops any record or exceeds 50 tasks", () => {
-    expect(parseImportPayload({ version: 1, tasks: [task, { name: "壊れた" }] })).toEqual({
-      ok: false,
-      message: IMPORT_INVALID_MESSAGE,
-    });
-    expect(
-      parseImportPayload({
-        version: 1,
-        tasks: Array.from({ length: 51 }, () => ({ ...task, id: crypto.randomUUID() })),
-      }),
-    ).toEqual({ ok: false, message: TASK_LIMIT_MESSAGE });
   });
 });
 

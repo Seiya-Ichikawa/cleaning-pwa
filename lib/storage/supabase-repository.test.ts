@@ -332,43 +332,6 @@ describe("SupabaseTaskRepository", () => {
     expect(calls.filter((call) => call === "list")).toEqual(["list"]);
   });
 
-  it("replaces remote rows with a backup and keeps the previous rows when the file is invalid", async () => {
-    const { repo, rows, calls } = harness({ session: "user-1" });
-    await repo.create({
-      name: "浴室",
-      cycle: { interval: 1, unit: "week" },
-      lastCleanedOn: null,
-    });
-    const now = new Date().toISOString();
-    await repo.restore([
-      {
-        id: "44444444-4444-4444-8444-444444444444",
-        name: "玄関",
-        cycle: { interval: 1, unit: "month" },
-        lastCleanedOn: null,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
-    expect(rows.map((row) => row.name)).toEqual(["玄関"]);
-    expect((await repo.list()).map((task) => task.name)).toEqual(["玄関"]);
-    const callsBefore = calls.length;
-    await expect(
-      repo.restore([
-        {
-          id: "55555555-5555-4555-8555-555555555555",
-          name: " ",
-          cycle: { interval: 1, unit: "week" },
-          lastCleanedOn: null,
-          createdAt: now,
-          updatedAt: now,
-        },
-      ]),
-    ).rejects.toThrow("読み込めないファイルです");
-    expect(calls).toHaveLength(callsBefore);
-    expect(rows.map((row) => row.name)).toEqual(["玄関"]);
-  });
-
   it("keeps a task that another tab saved before this tab updates", async () => {
     const { repo, storage, remote } = harness({ session: "user-1" });
     const created = await repo.create({
