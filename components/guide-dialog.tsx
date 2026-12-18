@@ -112,7 +112,9 @@ export function GuideDialog({
             <li>清潔度を確認して、掃除のタイミングを把握する</li>
             <li>「掃除完了」を押して、掃除日と次回予定を更新する</li>
             {shareEnabled ? (
-              <li>「共有」から合言葉を発行するか、受け取った合言葉で参加する</li>
+              <li>
+                「共有」から合言葉を発行するか、受け取った合言葉で参加する。共有中の一覧は、表示中の定期的な読み直しと「最新にする」で、ほかの人の変更を取り込む
+              </li>
             ) : null}
           </ol>
           <p className="mt-4 text-sm leading-6 text-slate-600">

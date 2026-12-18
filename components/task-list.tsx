@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { sortTasks } from "@/lib/sort";
-import { parseShareCodeFromHash } from "@/lib/share-code";
+import { normalizeShareCode, parseShareCodeFromHash } from "@/lib/share-code";
 import { STORAGE_KEY } from "@/lib/storage/local-storage-repository";
 import { GUIDE_SEEN_KEY, GuideDialog } from "@/components/guide-dialog";
 import { ConfirmDialog, ShareDialog } from "@/components/share-dialog";
@@ -27,6 +27,14 @@ function AddTaskLink({
       {children}
     </button>
   );
+}
+
+function guideUnseen(): boolean {
+  try {
+    return localStorage.getItem(GUIDE_SEEN_KEY) !== "1";
+  } catch {
+    return true;
+  }
 }
 
 function markGuideSeen() {
@@ -77,8 +85,24 @@ export function TaskList() {
   const hashCode = useSyncExternalStore(subscribeHash, readHashCode, () => null);
   const [joinDismissed, setJoinDismissed] = useState(false);
   const [pendingSwitchJoin, setPendingSwitchJoin] = useState<string | null>(null);
-  const pendingJoin =
+  const handledSameSpace = useRef<string | null>(null);
+  const invitedCode =
     !joinDismissed && shareEnabled && tasks !== null ? hashCode : null;
+  const sessionCode = shareSession?.code
+    ? normalizeShareCode(shareSession.code)
+    : null;
+  const alreadyInInvitedSpace =
+    invitedCode !== null && sessionCode !== null && sessionCode === invitedCode;
+  const pendingJoin =
+    invitedCode !== null && !alreadyInInvitedSpace && !shareSession
+      ? invitedCode
+      : null;
+  const pendingUrlSwitch =
+    invitedCode !== null && !alreadyInInvitedSpace && shareSession
+      ? invitedCode
+      : null;
+  const arrivalPending =
+    hashCode !== null && !joinDismissed && (tasks === null || shareEnabled);
 
   useEffect(() => {
     void reloadTasks();
@@ -98,15 +122,42 @@ export function TaskList() {
   }, [reloadTasks]);
 
   useEffect(() => {
+    if (!shareEnabled || viewMode !== "shared") return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void reloadTasks();
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [reloadTasks, shareEnabled, viewMode]);
+
+  useEffect(() => {
+    if (arrivalPending) return;
     const frame = window.requestAnimationFrame(() => {
-      try {
-        if (localStorage.getItem(GUIDE_SEEN_KEY) !== "1") setGuideOpen(true);
-      } catch {
-        setGuideOpen(true);
-      }
+      if (guideUnseen()) setGuideOpen(true);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [arrivalPending]);
+
+  useEffect(() => {
+    if (!alreadyInInvitedSpace || !invitedCode) return;
+    if (handledSameSpace.current === invitedCode) return;
+    let cancelled = false;
+    const frame = window.requestAnimationFrame(() => {
+      void (async () => {
+        try {
+          if (viewMode !== "shared") await showShared();
+        } catch {
+          // 共有一覧を開けないときは、いまの画面のままハッシュだけ消す。
+        }
+        if (cancelled) return;
+        handledSameSpace.current = invitedCode;
+        clearShareHash();
+      })();
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [alreadyInInvitedSpace, invitedCode, showShared, viewMode]);
 
   async function withShareBusy(action: () => Promise<void>) {
     setShareBusy(true);
@@ -150,30 +201,30 @@ export function TaskList() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {shareEnabled && viewMode === "shared" ? (
+            <button
+              type="button"
+              aria-label="最新にする"
+              className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+              onClick={() => {
+                void reloadTasks();
+              }}
+            >
+              最新にする
+            </button>
+          ) : null}
           {shareEnabled ? (
-            <>
-              <button
-                type="button"
-                aria-label="一覧を更新"
-                className="pressable pressable-raise inline-flex size-11 items-center justify-center rounded-full bg-white text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
-                onClick={() => {
-                  void reloadTasks();
-                }}
-              >
-                更新
-              </button>
-              <button
-                type="button"
-                className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
-                onClick={() => {
-                  setShareError(null);
-                  setCopyNotice(null);
-                  setShareOpen(true);
-                }}
-              >
-                共有
-              </button>
-            </>
+            <button
+              type="button"
+              className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+              onClick={() => {
+                setShareError(null);
+                setCopyNotice(null);
+                setShareOpen(true);
+              }}
+            >
+              共有
+            </button>
           ) : null}
           <button
             type="button"
@@ -191,6 +242,11 @@ export function TaskList() {
       {copyNotice ? (
         <p className="px-4 pt-3 text-sm text-teal-800" role="status">
           {copyNotice}
+        </p>
+      ) : null}
+      {shareEnabled && viewMode === "shared" ? (
+        <p className="px-4 pt-3 text-sm leading-6 text-slate-600">
+          ほかの人の変更は自動では届きません。表示中は定期的に読み直し、「最新にする」でも取り込めます。
         </p>
       ) : null}
       <GuideDialog
@@ -221,9 +277,10 @@ export function TaskList() {
       ) : null}
       <ConfirmDialog
         open={pendingJoin !== null}
-        title="共有スペースに参加しますか"
-        body="合言葉の共有リストを表示します。個人用のタスクは残ります。"
-        confirmLabel="参加する"
+        title="掃除管理に参加しますか"
+        body="家族や同居人と、掃除のタイミングを一緒に見るアプリです。招待されたリストに参加すると、そのリストを編集できます。"
+        confirmLabel="参加してはじめる"
+        cancelLabel="今は参加しない"
         busy={shareBusy}
         onClose={() => {
           setJoinDismissed(true);
@@ -232,35 +289,35 @@ export function TaskList() {
         onConfirm={async () => {
           if (!pendingJoin) return;
           await withShareBusy(async () => {
-            if (shareSession) {
-              setPendingSwitchJoin(pendingJoin);
-              setJoinDismissed(true);
-              return;
-            }
             await joinShare(pendingJoin);
+            markGuideSeen();
             setJoinDismissed(true);
             clearShareHash();
-            setShareOpen(true);
           });
         }}
       />
       <ConfirmDialog
-        open={pendingSwitchJoin !== null}
+        open={pendingSwitchJoin !== null || pendingUrlSwitch !== null}
         title="別の共有スペースに切り替えますか"
         body="いま参加している共有から抜けて、新しい合言葉のリストに移ります。"
         confirmLabel="切り替える"
         busy={shareBusy}
         onClose={() => {
+          const fromUrl = pendingUrlSwitch !== null && pendingSwitchJoin === null;
           setPendingSwitchJoin(null);
+          if (fromUrl) setJoinDismissed(true);
           clearShareHash();
         }}
         onConfirm={async () => {
-          if (!pendingSwitchJoin) return;
+          const code = pendingSwitchJoin ?? pendingUrlSwitch;
+          if (!code) return;
+          const fromUrl = pendingUrlSwitch !== null && pendingSwitchJoin === null;
           await withShareBusy(async () => {
-            await joinShare(pendingSwitchJoin);
+            await joinShare(code);
+            if (fromUrl) markGuideSeen();
             setPendingSwitchJoin(null);
+            setJoinDismissed(true);
             clearShareHash();
-            setShareOpen(true);
           });
         }}
       />

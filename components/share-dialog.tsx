@@ -319,6 +319,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel = "キャンセル",
   busy,
   onConfirm,
   onClose,
@@ -327,6 +328,7 @@ export function ConfirmDialog({
   title: string;
   body: string;
   confirmLabel: string;
+  cancelLabel?: string;
   busy: boolean;
   onConfirm: () => Promise<void>;
   onClose: () => void;
@@ -371,7 +373,7 @@ export function ConfirmDialog({
           className="pressable mt-2 min-h-11 w-full rounded-xl text-sm font-semibold text-slate-700"
           onClick={onClose}
         >
-          キャンセル
+          {cancelLabel}
         </button>
       </div>
     </dialog>
