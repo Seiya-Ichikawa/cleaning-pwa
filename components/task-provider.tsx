@@ -12,6 +12,11 @@ import {
 import { todayIso } from "@/lib/dates";
 import { createTaskRepository } from "@/lib/storage";
 import type { TaskRepository } from "@/lib/storage/repository";
+import type { ShareSession, ViewMode } from "@/lib/storage/share-session";
+import {
+  isWorkspaceRepository,
+  type WorkspaceRepository,
+} from "@/lib/storage/workspace-repository";
 import type { CleaningTask, IsoDate, StorageMode, TaskInput } from "@/lib/types";
 
 interface UndoState {
@@ -25,15 +30,29 @@ interface TaskContextValue {
   storageMode: StorageMode;
   error: string | null;
   undo: UndoState | null;
+  shareEnabled: boolean;
+  viewMode: ViewMode;
+  shareSession: ShareSession | null;
   createTask: (input: TaskInput) => Promise<void>;
   updateTask: (id: string, input: TaskInput) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   completeTask: (id: string) => Promise<void>;
   undoComplete: () => Promise<void>;
   reloadTasks: () => Promise<void>;
+  createShare: (copyPersonal: boolean) => Promise<void>;
+  joinShare: (rawCode: string) => Promise<void>;
+  rotateShareCode: () => Promise<void>;
+  leaveShare: () => Promise<void>;
+  showPersonal: () => Promise<void>;
+  showShared: () => Promise<void>;
 }
 
 const TaskContext = createContext<TaskContextValue | null>(null);
+
+function workspaceOf(repository: TaskRepository | null): WorkspaceRepository | null {
+  if (!repository || !isWorkspaceRepository(repository)) return null;
+  return repository;
+}
 
 export function TaskProvider({ children }: { children: React.ReactNode }) {
   const repositoryRef = useRef<TaskRepository | null>(null);
@@ -45,6 +64,9 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
   const [storageMode, setStorageMode] = useState<StorageMode>("persistent");
   const [error, setError] = useState<string | null>(null);
   const [undo, setUndo] = useState<UndoState | null>(null);
+  const [shareEnabled, setShareEnabled] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("personal");
+  const [shareSession, setShareSession] = useState<ShareSession | null>(null);
 
   const clearUndoTimer = useCallback(() => {
     if (undoTimer.current !== null) {
@@ -53,10 +75,21 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const applySnapshot = useCallback(async (repository: TaskRepository) => {
-    setTasks(await repository.list());
-    setStorageMode(repository.storageMode());
+  const syncShareState = useCallback((repository: TaskRepository) => {
+    const workspace = workspaceOf(repository);
+    setShareEnabled(Boolean(workspace?.shareEnabled()));
+    setViewMode(workspace?.viewMode() ?? "personal");
+    setShareSession(workspace?.shareSession() ?? null);
   }, []);
+
+  const applySnapshot = useCallback(
+    async (repository: TaskRepository) => {
+      setTasks(await repository.list());
+      setStorageMode(repository.storageMode());
+      syncShareState(repository);
+    },
+    [syncShareState],
+  );
 
   useEffect(() => {
     let active = true;
@@ -65,11 +98,14 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         const repository = await createTaskRepository();
         if (!active) return;
         repositoryRef.current = repository;
+        const workspace = workspaceOf(repository);
+        if (workspace) await workspace.refreshShareState();
         const items = await repository.list();
         if (!active) return;
         setToday(todayIso());
         setTasks(items);
         setStorageMode(repository.storageMode());
+        syncShareState(repository);
         readyRef.current = true;
       } catch {
         if (!active) return;
@@ -78,6 +114,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         if (fallback) {
           setTasks(await fallback.list().catch(() => []));
           setStorageMode(fallback.storageMode());
+          syncShareState(fallback);
         } else {
           setTasks([]);
         }
@@ -89,20 +126,23 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       active = false;
       clearUndoTimer();
     };
-  }, [clearUndoTimer]);
+  }, [clearUndoTimer, syncShareState]);
 
   const reloadTasks = useCallback(async () => {
     const repository = repositoryRef.current;
     if (!repository || !readyRef.current || inFlight.current) return;
     try {
+      const workspace = workspaceOf(repository);
+      if (workspace) await workspace.refreshShareState();
       const items = await repository.reload();
       if (inFlight.current) return;
       setTasks(items);
       setStorageMode(repository.storageMode());
+      syncShareState(repository);
     } catch {
       // 読み直しに失敗したときは、いま表示している内容を残す。
     }
-  }, []);
+  }, [syncShareState]);
 
   const armUndo = useCallback(
     (next: UndoState) => {
@@ -123,6 +163,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         await action(repository);
         setError(null);
         setStorageMode(repository.storageMode());
+        syncShareState(repository);
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : "保存できませんでした";
         if (message !== "処理中です") setError(message);
@@ -131,8 +172,14 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         inFlight.current = false;
       }
     },
-    [],
+    [syncShareState],
   );
+
+  const requireWorkspace = useCallback((repository: TaskRepository) => {
+    const workspace = workspaceOf(repository);
+    if (!workspace) throw new Error("共有はクラウド接続時だけ使えます");
+    return workspace;
+  }, []);
 
   const value = useMemo<TaskContextValue>(
     () => ({
@@ -141,6 +188,9 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       storageMode,
       error,
       undo,
+      shareEnabled,
+      viewMode,
+      shareSession,
       createTask: (input) =>
         run(async (repository) => {
           clearUndoTimer();
@@ -188,8 +238,60 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
           await applySnapshot(repository);
         }),
       reloadTasks,
+      createShare: (copyPersonal) =>
+        run(async (repository) => {
+          clearUndoTimer();
+          setUndo(null);
+          await requireWorkspace(repository).createShare(copyPersonal);
+          await applySnapshot(repository);
+        }),
+      joinShare: (rawCode) =>
+        run(async (repository) => {
+          clearUndoTimer();
+          setUndo(null);
+          await requireWorkspace(repository).joinShare(rawCode);
+          await applySnapshot(repository);
+        }),
+      rotateShareCode: () =>
+        run(async (repository) => {
+          await requireWorkspace(repository).rotateShareCode();
+          syncShareState(repository);
+        }),
+      leaveShare: () =>
+        run(async (repository) => {
+          clearUndoTimer();
+          setUndo(null);
+          await requireWorkspace(repository).leaveShare();
+          await applySnapshot(repository);
+        }),
+      showPersonal: () =>
+        run(async (repository) => {
+          await requireWorkspace(repository).showPersonal();
+          await applySnapshot(repository);
+        }),
+      showShared: () =>
+        run(async (repository) => {
+          await requireWorkspace(repository).showShared();
+          await applySnapshot(repository);
+        }),
     }),
-    [applySnapshot, armUndo, clearUndoTimer, error, reloadTasks, run, storageMode, tasks, today, undo],
+    [
+      applySnapshot,
+      armUndo,
+      clearUndoTimer,
+      error,
+      reloadTasks,
+      requireWorkspace,
+      run,
+      shareEnabled,
+      shareSession,
+      storageMode,
+      syncShareState,
+      tasks,
+      today,
+      undo,
+      viewMode,
+    ],
   );
 
   return (

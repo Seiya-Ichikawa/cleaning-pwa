@@ -12,10 +12,12 @@ const CLOSE_FALLBACK_MS = 400;
 export function GuideDialog({
   open,
   storageMode,
+  shareEnabled = false,
   onClose,
 }: {
   open: boolean;
   storageMode: StorageMode;
+  shareEnabled?: boolean;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -109,20 +111,26 @@ export function GuideDialog({
             <li>掃除タスク（場所・内容・周期など）を登録する</li>
             <li>清潔度を確認して、掃除のタイミングを把握する</li>
             <li>「掃除完了」を押して、掃除日と次回予定を更新する</li>
+            {shareEnabled ? (
+              <li>「共有」から合言葉を発行するか、受け取った合言葉で参加する</li>
+            ) : null}
           </ol>
           <p className="mt-4 text-sm leading-6 text-slate-600">
             {storageMode === "remote"
-              ? "タスクは、このブラウザの匿名セッションに紐づいてクラウドに保存されます。サイトデータを消したときや、別のブラウザで開いたときは、新しい空の領域になります。"
+              ? "個人用のタスクは、いま使っているブラウザと結びついてクラウドに保存されます。共有中は、参加した人が同じリストを編集できます。サイトデータを消したときや、別のブラウザで開いたときは、これまでのタスクは表示されず、何もない状態から始まります。"
               : "データはこのブラウザの中に保存され、サーバーには送られません。ブラウザのデータを消したときや、別の端末で開いたときは残らないことがあります。"}
           </p>
-          <p className="mt-3 text-sm leading-6 break-all">
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            このアプリのソースコードは GitHub で公開しています。
+          </p>
+          <p className="mt-1 text-sm leading-6 break-all">
             <a
               className="font-medium text-teal-800 underline"
               href="https://github.com/Seiya-Ichikawa/cleaning-pwa"
               target="_blank"
               rel="noopener noreferrer"
             >
-              https://github.com/Seiya-Ichikawa/cleaning-pwa
+              GitHub のリポジトリを見る
             </a>
           </p>
           <button

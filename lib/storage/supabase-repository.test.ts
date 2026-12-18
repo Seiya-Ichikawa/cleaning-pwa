@@ -171,6 +171,13 @@ describe("mapTaskRow and errors", () => {
     expect(toUserFacingError(new TypeError("Failed to fetch")).message).toBe(
       "クラウドに接続できませんでした",
     );
+    expect(
+      toUserFacingError(new RemoteRequestError("Could not find the function", "PGRST202"))
+        .message,
+    ).toBe("共有機能のデータベース設定がまだです");
+    expect(toUserFacingError(new RemoteRequestError("INVALID_CODE")).message).toBe(
+      "合言葉が正しくありません",
+    );
   });
 });
 

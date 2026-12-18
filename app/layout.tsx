@@ -9,7 +9,7 @@ const geistSans = Geist({
 });
 
 const title = "掃除管理";
-const description = "前回の掃除日と周期から清潔度を計算する、個人用の掃除タスク";
+const description = "前回の掃除日と周期から清潔度を計算する、掃除タスクの管理";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://cleaning-pwa-nine.vercel.app"),

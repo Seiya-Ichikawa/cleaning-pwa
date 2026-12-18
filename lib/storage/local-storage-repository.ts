@@ -15,7 +15,10 @@ export class LocalStorageTaskRepository implements TaskRepository {
   private mode: StorageMode = "persistent";
   private loaded = false;
 
-  constructor(private readonly storage: Storage | null) {}
+  constructor(
+    private readonly storage: Storage | null,
+    private readonly key: string = STORAGE_KEY,
+  ) {}
 
   storageMode(): StorageMode {
     this.load();
@@ -128,7 +131,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
 
     let raw: string | null;
     try {
-      raw = this.storage.getItem(STORAGE_KEY);
+      raw = this.storage.getItem(this.key);
     } catch {
       this.mode = "memory";
       return;
@@ -158,7 +161,7 @@ export class LocalStorageTaskRepository implements TaskRepository {
       return;
     }
     try {
-      this.storage.setItem(STORAGE_KEY, JSON.stringify(this.memory));
+      this.storage.setItem(this.key, JSON.stringify(this.memory));
       this.mode = "persistent";
     } catch {
       this.mode = "memory";

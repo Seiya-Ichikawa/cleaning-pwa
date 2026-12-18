@@ -94,6 +94,27 @@ export function toUserFacingError(error: unknown): Error {
   const code = error instanceof RemoteRequestError ? error.code : undefined;
   const message = error instanceof Error ? error.message : "";
   if (message.includes("TASK_LIMIT")) return new Error(TASK_LIMIT_MESSAGE);
+  if (message.includes("INVALID_CODE")) return new Error("合言葉が正しくありません");
+  if (message.includes("JOIN_RATE_LIMIT")) {
+    return new Error("しばらくしてからやり直してください");
+  }
+  if (message.includes("SPACE_FULL")) return new Error("この共有スペースは満員です");
+  if (message.includes("ALREADY_IN_SPACE")) {
+    return new Error("すでに共有スペースに参加しています");
+  }
+  if (message.includes("SPACE_CREATE_LIMIT")) {
+    return new Error("作れる共有スペースの上限です");
+  }
+  if (message.includes("NOT_IN_SPACE")) {
+    return new Error("共有スペースに参加していません");
+  }
+  if (
+    code === "PGRST202" ||
+    message.includes("Could not find the function") ||
+    message.includes("schema cache")
+  ) {
+    return new Error("共有機能のデータベース設定がまだです");
+  }
   if (code === "23514") return new Error("入力が不正です");
   if (code === "PGRST116") return new Error("タスクが見つかりません");
   if (isNetworkError(error)) return new Error("クラウドに接続できませんでした");
@@ -212,6 +233,19 @@ export class SupabaseTaskRepository implements TaskRepository {
       cycle: current.cycle,
       lastCleanedOn: cleanedOn,
     });
+  }
+
+  /**
+   * 共有操作の前に個人用クラウドを確定する。
+   * セッションだけ先に作ると、個人タスクの取り込み前に list() が空のリモートで上書きする。
+   */
+  async ensurePersonalCloud(): Promise<void> {
+    if (this.phase === "unknown") {
+      await this.list();
+    } else {
+      await this.adoptLocalCache();
+    }
+    await this.prepareWrite();
   }
 
   /** 他タブが LocalStorage に書いたキャッシュを、次の書き込みの土台にする。 */
