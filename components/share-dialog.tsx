@@ -20,8 +20,6 @@ export function ShareDialog({
   onCopy,
   onRotate,
   onLeave,
-  onShowPersonal,
-  onShowShared,
 }: {
   open: boolean;
   viewMode: ViewMode;
@@ -34,8 +32,6 @@ export function ShareDialog({
   onCopy: (value: string, label: string) => Promise<void>;
   onRotate: () => Promise<void>;
   onLeave: () => Promise<void>;
-  onShowPersonal: () => Promise<void>;
-  onShowShared: () => Promise<void>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState(() => open && prefersReducedMotion());
@@ -180,25 +176,6 @@ export function ShareDialog({
                 <p className="text-sm leading-6 text-slate-600">
                   この端末には合言葉が残っていません。再発行すると新しい合言葉を表示できます。古い合言葉は使えなくなります。
                 </p>
-              )}
-              {viewMode === "shared" ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="pressable pressable-raise min-h-11 w-full rounded-xl bg-white text-sm font-semibold text-slate-800 ring-1 ring-slate-300"
-                  onClick={() => void run(onShowPersonal)}
-                >
-                  個人用に戻る
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="pressable pressable-solid min-h-11 w-full rounded-xl bg-teal-800 text-sm font-semibold text-white"
-                  onClick={() => void run(onShowShared)}
-                >
-                  共有リストを表示
-                </button>
               )}
               {confirmRotate ? (
                 <button

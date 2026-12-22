@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CleaningTask, CycleUnit, IsoDate } from "@/lib/types";
+import type { ViewMode } from "@/lib/storage/share-session";
 import { parseTaskInput } from "@/lib/validation";
 import { useTasks } from "@/components/task-provider";
 
@@ -22,24 +23,37 @@ export function TaskForm({
   mode: "create" | "edit";
   task?: CleaningTask;
 }) {
-  const { today } = useTasks();
+  const { today, shareEnabled, viewMode } = useTasks();
   if (!today) {
     return <p className="px-4 py-8 text-sm text-slate-600">読み込み中</p>;
   }
-  return <TaskFormFields mode={mode} task={task} today={today} />;
+  return (
+    <TaskFormFields
+      mode={mode}
+      task={task}
+      today={today}
+      shareEnabled={shareEnabled}
+      viewMode={viewMode}
+    />
+  );
 }
 
 function TaskFormFields({
   mode,
   task,
   today,
+  shareEnabled,
+  viewMode,
 }: {
   mode: "create" | "edit";
   task?: CleaningTask;
   today: IsoDate;
+  shareEnabled: boolean;
+  viewMode: ViewMode;
 }) {
   const router = useRouter();
   const { createTask, updateTask, deleteTask } = useTasks();
+  const viewingShared = shareEnabled && viewMode === "shared";
   const [name, setName] = useState(task?.name ?? "");
   const [intervalText, setIntervalText] = useState(
     task ? String(task.cycle.interval) : "1",
@@ -113,10 +127,23 @@ function TaskFormFields({
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-[#eef3f1]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-          {mode === "create" ? "タスクを追加" : "タスクを編集"}
-        </h1>
+      <header
+        className={`sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${
+          viewingShared
+            ? "border-sky-200 bg-[#e4eef6]/95"
+            : "border-slate-200 bg-[#eef3f1]/95"
+        }`}
+      >
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            {mode === "create" ? "タスクを追加" : "タスクを編集"}
+          </h1>
+          {shareEnabled ? (
+            <p className="text-xs font-medium text-slate-600">
+              {viewMode === "shared" ? "共有中" : "個人用"}
+            </p>
+          ) : null}
+        </div>
         <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-teal-800">
           一覧へ
         </Link>

@@ -31,3 +31,27 @@ export function sortTasks(
     .sort(compareRanked)
     .map((item) => item.task);
 }
+
+export function orderTasksByIds(
+  tasks: readonly CleaningTask[],
+  ids: readonly string[],
+): CleaningTask[] {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const ordered: CleaningTask[] = [];
+  const seen = new Set<string>();
+
+  for (const id of ids) {
+    const task = byId.get(id);
+    if (!task || seen.has(id)) continue;
+    ordered.push(task);
+    seen.add(id);
+  }
+
+  for (const task of tasks) {
+    if (seen.has(task.id)) continue;
+    ordered.push(task);
+    seen.add(task.id);
+  }
+
+  return ordered;
+}

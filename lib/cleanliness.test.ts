@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateTask } from "@/lib/cleanliness";
-import { sortTasks } from "@/lib/sort";
+import { orderTasksByIds, sortTasks } from "@/lib/sort";
 import type { CleaningTask } from "@/lib/types";
 
 const TODAY = "2026-11-27";
@@ -126,6 +126,62 @@ describe("sortTasks", () => {
       "レンジフード",
       "浴室",
       "エアコンフィルター",
+    ]);
+  });
+});
+
+describe("orderTasksByIds", () => {
+  it("keeps the frozen id order even after task contents change", () => {
+    const bath = task({
+      id: "bath",
+      name: "浴室",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: "2026-11-22",
+    });
+    const drain = task({
+      id: "drain",
+      name: "排水口",
+      cycle: { interval: 2, unit: "week" },
+      lastCleanedOn: "2026-11-07",
+    });
+    const updatedBath = { ...bath, lastCleanedOn: TODAY, updatedAt: "2026-11-27T00:00:00.000Z" };
+
+    expect(orderTasksByIds([updatedBath, drain], ["drain", "bath"]).map((item) => item.id)).toEqual([
+      "drain",
+      "bath",
+    ]);
+  });
+
+  it("appends tasks that were added after the order was frozen", () => {
+    const bath = task({
+      id: "bath",
+      name: "浴室",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: "2026-11-22",
+    });
+    const windowTask = task({
+      id: "window",
+      name: "窓",
+      cycle: { interval: 1, unit: "month" },
+      lastCleanedOn: null,
+    });
+
+    expect(orderTasksByIds([windowTask, bath], ["bath"]).map((item) => item.id)).toEqual([
+      "bath",
+      "window",
+    ]);
+  });
+
+  it("drops ids that are no longer in the task list", () => {
+    const bath = task({
+      id: "bath",
+      name: "浴室",
+      cycle: { interval: 1, unit: "week" },
+      lastCleanedOn: "2026-11-22",
+    });
+
+    expect(orderTasksByIds([bath], ["drain", "bath", "window"]).map((item) => item.id)).toEqual([
+      "bath",
     ]);
   });
 });

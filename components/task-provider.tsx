@@ -92,6 +92,19 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    const shared = shareEnabled && viewMode === "shared";
+    document.documentElement.style.setProperty(
+      "--background",
+      shared ? "#e4eef6" : "#eef3f1",
+    );
+    document.body.classList.toggle("is-shared-view", shared);
+    return () => {
+      document.documentElement.style.setProperty("--background", "#eef3f1");
+      document.body.classList.remove("is-shared-view");
+    };
+  }, [shareEnabled, viewMode]);
+
+  useEffect(() => {
     let active = true;
     void (async () => {
       try {

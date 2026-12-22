@@ -63,7 +63,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#eef3f1] font-sans text-slate-900">
+      <body className="min-h-full font-sans text-slate-900">
         <TaskProvider>{children}</TaskProvider>
       </body>
     </html>

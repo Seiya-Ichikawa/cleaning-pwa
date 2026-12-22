@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { sortTasks } from "@/lib/sort";
+import { orderTasksByIds, sortTasks } from "@/lib/sort";
 import { normalizeShareCode, parseShareCodeFromHash } from "@/lib/share-code";
 import { STORAGE_KEY } from "@/lib/storage/local-storage-repository";
 import { GUIDE_SEEN_KEY, GuideDialog } from "@/components/guide-dialog";
@@ -76,12 +76,35 @@ export function TaskList() {
     showPersonal,
     showShared,
   } = useTasks();
-  const ordered = tasks === null || today === null ? null : sortTasks(tasks, today);
   const [guideOpen, setGuideOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [viewBusy, setViewBusy] = useState(false);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const viewingShared = shareEnabled && viewMode === "shared";
+  const canSwitchView = shareEnabled && shareSession !== null;
+  const [frozenIds, setFrozenIds] = useState<string[] | null>(null);
+  const [orderViewMode, setOrderViewMode] = useState(viewMode);
+  const viewChanged = viewMode !== orderViewMode;
+  if (viewChanged) {
+    setOrderViewMode(viewMode);
+  }
+  const activeFrozenIds = viewChanged ? null : frozenIds;
+  const ordered = useMemo(() => {
+    if (tasks === null || today === null) return null;
+    if (activeFrozenIds === null) return sortTasks(tasks, today);
+    return orderTasksByIds(tasks, activeFrozenIds);
+  }, [activeFrozenIds, tasks, today]);
+  if (ordered !== null) {
+    const nextIds = ordered.map((task) => task.id);
+    const idsMatch =
+      frozenIds !== null &&
+      !viewChanged &&
+      frozenIds.length === nextIds.length &&
+      frozenIds.every((id, index) => id === nextIds[index]);
+    if (!idsMatch) setFrozenIds(nextIds);
+  }
   const hashCode = useSyncExternalStore(subscribeHash, readHashCode, () => null);
   const [joinDismissed, setJoinDismissed] = useState(false);
   const [pendingSwitchJoin, setPendingSwitchJoin] = useState<string | null>(null);
@@ -103,6 +126,12 @@ export function TaskList() {
       : null;
   const arrivalPending =
     hashCode !== null && !joinDismissed && (tasks === null || shareEnabled);
+
+  useLayoutEffect(() => {
+    return () => {
+      setFrozenIds(null);
+    };
+  }, []);
 
   useEffect(() => {
     void reloadTasks();
@@ -191,61 +220,125 @@ export function TaskList() {
     setShareOpen(true);
   }
 
+  async function switchView(next: "personal" | "shared") {
+    if (viewBusy || viewMode === next) return;
+    setViewBusy(true);
+    try {
+      if (next === "personal") await showPersonal();
+      else await showShared();
+    } catch {
+      // 切り替え失敗は TaskProvider のエラー表示に任せる。
+    } finally {
+      setViewBusy(false);
+    }
+  }
+
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-[#eef3f1]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-6">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">掃除</h1>
-          <p className="text-xs text-slate-600">
-            {viewMode === "shared" ? "共有中" : "個人用"}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {shareEnabled && viewMode === "shared" ? (
+      <header
+        className={`sticky top-0 z-10 border-b px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-6 ${
+          viewingShared
+            ? "border-sky-200 bg-[#e4eef6]/95"
+            : "border-slate-200 bg-[#eef3f1]/95"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900">掃除</h1>
+            {canSwitchView ? null : (
+              <p className="text-xs text-slate-600">
+                {viewMode === "shared" ? "共有中" : "個人用"}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {viewingShared ? (
+              <button
+                type="button"
+                aria-label="最新にする"
+                className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+                onClick={() => {
+                  setFrozenIds(null);
+                  void reloadTasks();
+                }}
+              >
+                最新にする
+              </button>
+            ) : null}
+            {shareEnabled ? (
+              <button
+                type="button"
+                className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+                onClick={() => {
+                  setShareError(null);
+                  setCopyNotice(null);
+                  setShareOpen(true);
+                }}
+              >
+                共有
+              </button>
+            ) : null}
             <button
               type="button"
-              aria-label="最新にする"
-              className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+              aria-label="使い方を見る"
+              className="pressable pressable-raise inline-flex size-11 items-center justify-center rounded-full bg-white text-base font-semibold text-teal-800 ring-1 ring-slate-300"
+              onClick={() => setGuideOpen(true)}
+            >
+              ?
+            </button>
+            <AddTaskLink className="pressable pressable-solid inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white">
+              追加
+            </AddTaskLink>
+          </div>
+        </div>
+        {canSwitchView ? (
+          <div
+            role="tablist"
+            aria-label="表示するリスト"
+            className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-white/80 p-1 ring-1 ring-slate-300"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "personal"}
+              disabled={viewBusy}
+              className={`pressable min-h-11 rounded-xl text-sm font-semibold ${
+                viewMode === "personal"
+                  ? "pressable-solid bg-teal-800 text-white"
+                  : "pressable-raise bg-transparent text-slate-700"
+              }`}
               onClick={() => {
-                void reloadTasks();
+                void switchView("personal");
               }}
             >
-              最新にする
+              個人用
             </button>
-          ) : null}
-          {shareEnabled ? (
             <button
               type="button"
-              className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+              role="tab"
+              aria-selected={viewMode === "shared"}
+              disabled={viewBusy}
+              className={`pressable min-h-11 rounded-xl text-sm font-semibold ${
+                viewMode === "shared"
+                  ? "pressable-solid bg-teal-800 text-white"
+                  : "pressable-raise bg-transparent text-slate-700"
+              }`}
               onClick={() => {
-                setShareError(null);
-                setCopyNotice(null);
-                setShareOpen(true);
+                void switchView("shared");
               }}
             >
               共有
             </button>
-          ) : null}
-          <button
-            type="button"
-            aria-label="使い方を見る"
-            className="pressable pressable-raise inline-flex size-11 items-center justify-center rounded-full bg-white text-base font-semibold text-teal-800 ring-1 ring-slate-300"
-            onClick={() => setGuideOpen(true)}
-          >
-            ?
-          </button>
-          <AddTaskLink className="pressable pressable-solid inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white">
-            追加
-          </AddTaskLink>
-        </div>
+          </div>
+        ) : null}
       </header>
       {copyNotice ? (
         <p className="px-4 pt-3 text-sm text-teal-800" role="status">
           {copyNotice}
         </p>
       ) : null}
-      {shareEnabled && viewMode === "shared" ? (
-        <p className="px-4 pt-3 text-sm leading-6 text-slate-600">
+      {viewingShared ? (
+        <p className="bg-[#e4eef6] px-4 pt-3 text-sm leading-6 text-slate-600">
           ほかの人の変更は自動では届きません。表示中は定期的に読み直し、「最新にする」でも取り込めます。
         </p>
       ) : null}
@@ -271,8 +364,6 @@ export function TaskList() {
           onCopy={copyText}
           onRotate={() => withShareBusy(() => rotateShareCode())}
           onLeave={() => withShareBusy(() => leaveShare())}
-          onShowPersonal={() => withShareBusy(() => showPersonal())}
-          onShowShared={() => withShareBusy(() => showShared())}
         />
       ) : null}
       <ConfirmDialog
@@ -321,12 +412,18 @@ export function TaskList() {
           });
         }}
       />
-      <main className="grid flex-1 grid-cols-1 content-start gap-3 px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:grid-cols-2 md:gap-4 lg:px-6">
+      <main
+        className={`grid flex-1 grid-cols-1 content-start gap-3 px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:grid-cols-2 md:gap-4 lg:px-6 ${
+          viewingShared ? "bg-[#e4eef6]" : ""
+        }`}
+      >
         {ordered === null ? (
           <p className="text-sm text-slate-600 md:col-span-2">読み込み中</p>
         ) : ordered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center md:col-span-2">
-            <p className="text-base font-medium text-slate-800">タスクはまだありません</p>
+            <p className="text-base font-medium text-slate-800">
+              {viewingShared ? "共有のタスクはまだありません" : "タスクはまだありません"}
+            </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               名前と周期を登録すると、前回の掃除日からの清潔度を一覧で見られます。
             </p>
