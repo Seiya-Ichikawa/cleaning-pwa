@@ -149,6 +149,7 @@ function TaskFormFields({
         </Link>
       </header>
       <form
+        data-tutorial={mode === "create" ? "form" : undefined}
         className="flex flex-1 flex-col gap-5 px-4 py-4 pb-[max(2rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => void onSubmit(event)}
       >
@@ -221,6 +222,7 @@ function TaskFormFields({
         ) : null}
         <button
           type="submit"
+          data-tutorial={mode === "create" ? "save" : undefined}
           disabled={pending}
           className="pressable pressable-solid min-h-11 rounded-xl bg-teal-800 text-sm font-semibold text-white disabled:opacity-60"
         >

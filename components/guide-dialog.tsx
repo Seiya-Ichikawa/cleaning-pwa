@@ -14,11 +14,13 @@ export function GuideDialog({
   storageMode,
   shareEnabled = false,
   onClose,
+  onStartTutorial,
 }: {
   open: boolean;
   storageMode: StorageMode;
   shareEnabled?: boolean;
   onClose: () => void;
+  onStartTutorial?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState(() => open && prefersReducedMotion());
@@ -137,7 +139,17 @@ export function GuideDialog({
           </p>
           <button
             type="button"
-            className="pressable pressable-solid mt-5 min-h-11 w-full rounded-xl bg-teal-800 text-sm font-semibold text-white"
+            className="pressable pressable-raise mt-5 min-h-11 w-full rounded-xl bg-white text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
+            onClick={() => {
+              onStartTutorial?.();
+              beginClose();
+            }}
+          >
+            チュートリアルを見る
+          </button>
+          <button
+            type="button"
+            className="pressable pressable-solid mt-2 min-h-11 w-full rounded-xl bg-teal-800 text-sm font-semibold text-white"
             onClick={beginClose}
           >
             アプリを使い始める

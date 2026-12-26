@@ -9,19 +9,23 @@ import { GUIDE_SEEN_KEY, GuideDialog } from "@/components/guide-dialog";
 import { ConfirmDialog, ShareDialog } from "@/components/share-dialog";
 import { TaskCard } from "@/components/task-card";
 import { useTasks } from "@/components/task-provider";
+import { useTutorial } from "@/components/tutorial-provider";
 
 function AddTaskLink({
   children,
   className,
+  tutorialTarget = false,
 }: {
   children: string;
   className: string;
+  tutorialTarget?: boolean;
 }) {
   const router = useRouter();
   return (
     <button
       type="button"
       className={className}
+      data-tutorial={tutorialTarget ? "add" : undefined}
       onClick={() => router.push(`/tasks/new?n=${crypto.randomUUID()}`)}
     >
       {children}
@@ -76,6 +80,8 @@ export function TaskList() {
     showPersonal,
     showShared,
   } = useTasks();
+  const { startTutorial, targetTaskId } = useTutorial();
+  const startTutorialAfterGuide = useRef(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
@@ -268,6 +274,7 @@ export function TaskList() {
             {shareEnabled ? (
               <button
                 type="button"
+                data-tutorial="share"
                 className="pressable pressable-raise inline-flex min-h-11 items-center rounded-full bg-white px-3 text-sm font-semibold text-teal-800 ring-1 ring-slate-300"
                 onClick={() => {
                   setShareError(null);
@@ -286,7 +293,10 @@ export function TaskList() {
             >
               ?
             </button>
-            <AddTaskLink className="pressable pressable-solid inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white">
+            <AddTaskLink
+              tutorialTarget
+              className="pressable pressable-solid inline-flex min-h-11 items-center rounded-full bg-teal-800 px-4 text-sm font-semibold text-white"
+            >
               追加
             </AddTaskLink>
           </div>
@@ -295,6 +305,7 @@ export function TaskList() {
           <div
             role="tablist"
             aria-label="表示するリスト"
+            data-tutorial="view-switch"
             className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-white/80 p-1 ring-1 ring-slate-300"
           >
             <button
@@ -346,9 +357,16 @@ export function TaskList() {
         open={guideOpen}
         storageMode={storageMode}
         shareEnabled={shareEnabled}
+        onStartTutorial={() => {
+          startTutorialAfterGuide.current = true;
+        }}
         onClose={() => {
           markGuideSeen();
           setGuideOpen(false);
+          if (startTutorialAfterGuide.current) {
+            startTutorialAfterGuide.current = false;
+            startTutorial();
+          }
         }}
       />
       {shareEnabled ? (
@@ -433,7 +451,13 @@ export function TaskList() {
           </div>
         ) : today ? (
           ordered.map((task, index) => (
-            <TaskCard key={task.id} task={task} today={today} enterIndex={index} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              today={today}
+              enterIndex={index}
+              tutorialTarget={task.id === targetTaskId}
+            />
           ))
         ) : null}
       </main>

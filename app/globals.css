@@ -245,6 +245,75 @@ body.is-shared-view {
   background-color: #047857;
 }
 
+.tutorial-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.tutorial-blocker,
+.tutorial-backdrop {
+  position: fixed;
+  background: rgb(15 23 42 / 0.45);
+  pointer-events: auto;
+}
+
+.tutorial-backdrop {
+  inset: 0;
+}
+
+.tutorial-hole {
+  position: fixed;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 2px #115e59;
+  pointer-events: none;
+}
+
+.tutorial-card {
+  position: fixed;
+  z-index: 41;
+  width: min(100% - 1.5rem, 32rem);
+  pointer-events: auto;
+}
+
+.tutorial-card-center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tutorial-card-bottom {
+  right: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: 0.75rem;
+  margin-inline: auto;
+}
+
+.tutorial-card-top {
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  left: 0.75rem;
+  margin-inline: auto;
+}
+
+html[data-tutorial-step="form"] [data-tutorial="form"] {
+  margin-bottom: 16rem;
+}
+
+.tutorial-card-in {
+  animation: tutorial-in 220ms ease-out;
+}
+
+@keyframes tutorial-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .guide-dialog {
   background: transparent;
 }
@@ -271,7 +340,8 @@ body.is-shared-view {
   .undo-toast,
   .guide-panel,
   .guide-panel.is-visible,
-  .guide-panel.is-closing {
+  .guide-panel.is-closing,
+  .tutorial-card-in {
     animation: none;
   }
 

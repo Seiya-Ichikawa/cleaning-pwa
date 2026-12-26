@@ -18,10 +18,12 @@ export function TaskCard({
   task,
   today,
   enterIndex = 0,
+  tutorialTarget = false,
 }: {
   task: CleaningTask;
   today: IsoDate;
   enterIndex?: number;
+  tutorialTarget?: boolean;
 }) {
   const { completeTask } = useTasks();
   const snapshot = evaluateTask(task, today);
@@ -106,6 +108,7 @@ export function TaskCard({
 
   return (
     <article
+      data-tutorial={tutorialTarget ? "task-card" : undefined}
       className={`task-card relative min-w-0 rounded-2xl border border-slate-200 bg-white p-4 ${
         entering ? "is-entering" : ""
       } ${celebrating ? "is-celebrating" : ""}`}

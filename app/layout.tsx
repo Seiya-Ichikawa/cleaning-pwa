@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { TaskProvider } from "@/components/task-provider";
+import { TutorialProvider } from "@/components/tutorial-provider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -64,7 +65,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full font-sans text-slate-900">
-        <TaskProvider>{children}</TaskProvider>
+        <TaskProvider>
+          <TutorialProvider>{children}</TutorialProvider>
+        </TaskProvider>
       </body>
     </html>
   );
